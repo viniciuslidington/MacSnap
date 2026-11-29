@@ -46,11 +46,38 @@ def render_all(release_tag=None):
                     en_current='aria-current="page"' if lang == "en" else "",
                     pt_current='aria-current="page"' if lang == "pt-BR" else "")
 
+        def build_faq_jsonld(copy_map):
+            entries = [
+                (copy_map["faq_1_q"], copy_map["faq_1_a"]),
+                (copy_map["faq_2_q"], copy_map["faq_2_a"]),
+                (copy_map["faq_3_q"], copy_map["faq_3_a"]),
+                (copy_map["faq_4_q"], f'{copy_map["faq_4_a_prefix"]} {copy_map["mit_license_inline"]}.'),
+                (copy_map["faq_5_q"], copy_map["faq_5_a"]),
+                (copy_map["faq_6_q"], f'{copy_map["faq_6_a_prefix"]} {copy_map["latest_release"]}{copy_map["faq_6_a_suffix"]}'),
+                (copy_map["faq_7_q"], f'{copy_map["faq_7_a_prefix"]} {copy_map["open_an_issue"]} {copy_map["faq_7_a_suffix"]}'),
+                (copy_map["faq_8_q"], copy_map["faq_8_a"]),
+            ]
+            schema = {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": question,
+                        "acceptedAnswer": {"@type": "Answer", "text": answer},
+                    }
+                    for question, answer in entries
+                ],
+            }
+            return json.dumps(schema, ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+
         def replace(match):
             key, raw = match.groups()
             if key == "runtime_json":
                 # Prevent translated text from closing the inert JSON script element.
                 return json.dumps(data["ui"], ensure_ascii=False).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+            if key == "faq_jsonld":
+                return build_faq_jsonld(data["copy"])
             value = data
             for part in key.split("."):
                 value = value[part]

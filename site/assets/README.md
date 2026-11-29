@@ -27,13 +27,12 @@ d7262af1b03ea374c4d732c78b1f587e10b931886afa91242c4a512885b241cd  Resources/AppI
 
 ## Self-hosted fonts
 
-The WOFF2 files came from the official [Google Fonts CSS API](https://developers.google.com/fonts/docs/css2) and `fonts.gstatic.com`. Their Latin subsets include Portuguese accented letters. CSS requests were for DM Sans normal variable 400–700 and Newsreader static normal/italic 400 at optical size 72. Newsreader was changed from variable to the official static files on 2026-10-29 to reduce transfer size; the two files total 44,688 bytes instead of 278,908 bytes. Use `font-display: swap`.
+The WOFF2 files came from the official [Google Fonts CSS API](https://developers.google.com/fonts/docs/css2) and `fonts.gstatic.com`. Their Latin subsets include Portuguese accented letters. CSS requests were for Geist normal variable 400–700 and Geist Mono normal variable 400–500. Use `font-display: swap`.
 
-- [`fonts/dm-sans-latin.woff2`](https://fonts.gstatic.com/s/dmsans/v17/rP2Yp2ywxg089UriI5-g4vlH9VoD8Cmcqbu0-K6z9mXg.woff2): [DM Sans](https://fonts.google.com/specimen/DM+Sans), normal, variable weight; license in `fonts/DM-Sans-OFL.txt`.
-- [`fonts/newsreader-latin.woff2`](https://fonts.gstatic.com/s/newsreader/v26/cY9qfjOCX1hbuyalUrK49dLac06G1ZGsZBt4ByzBDXXD9JVF438weI_wC-ZFHDWwgUii.woff2): [Newsreader](https://fonts.google.com/specimen/Newsreader), normal, static weight 400, optical size 72, 21,704 bytes; license in `fonts/Newsreader-OFL.txt`.
-- [`fonts/newsreader-latin-italic.woff2`](https://fonts.gstatic.com/s/newsreader/v26/cY9kfjOCX1hbuyalUrK439vogqC9yFZCYg7oRYaIP4obnf7fTXglsMwoT9ZHFjSShVCjzSY.woff2): Newsreader, italic, static weight 400, optical size 72, 22,984 bytes; same license.
+- [`fonts/geist-latin.woff2`](https://fonts.gstatic.com/s/geist/v5/gyByhwUxId8gMEwcGFWNOITd.woff2): [Geist](https://fonts.google.com/specimen/Geist), normal, variable weight 400–700, 29,288 bytes; license in `fonts/Geist-OFL.txt`.
+- [`fonts/geist-mono-latin.woff2`](https://fonts.gstatic.com/s/geistmono/v6/or3nQ6H-1_WfwkMZI_qYFrcdmhHkjko.woff2): [Geist Mono](https://fonts.google.com/specimen/Geist+Mono), normal, variable weight 400–500, 23,108 bytes; license in `fonts/Geist-Mono-OFL.txt`.
 
-The original SIL Open Font License texts are retained unchanged from the official [DM Sans](https://github.com/google/fonts/tree/main/ofl/dmsans) and [Newsreader](https://github.com/google/fonts/tree/main/ofl/newsreader) font directories. The MacSnap icon is the repository's original branding. The macOS screenshot below is documented separately.
+The original SIL Open Font License texts are retained unchanged from the official [Geist](https://github.com/google/fonts/tree/main/ofl/geist) and [Geist Mono](https://github.com/google/fonts/tree/main/ofl/geistmono) font directories. The MacSnap icon is the repository's original branding. The macOS screenshots below are documented separately.
 
 - `macos-open-warning.png`: screenshot supplied by the maintainer of the real Gatekeeper warning on first launch. It is an example, not a simulated assurance of Apple verification; the wording can vary by macOS version.
 

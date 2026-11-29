@@ -3,12 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f5f0" />
-    <title>{{copy.macsnap_your_windows_in_the_right_place}}</title>
-    <meta
-      name="description"
-      content="{{copy.a_native_swift_utility_for_organizing_windows_on_your_ma}}"
-    />
+    <meta name="theme-color" content="#fafafa" />
+    <title>{{copy.page_title}}</title>
+    <meta name="description" content="{{copy.meta_description}}" />
     <link rel="canonical" href="{{canonical}}" />
     <link rel="alternate" hreflang="en" href="https://viniciuslidington.github.io/MacSnap/" />
     <link rel="alternate" hreflang="pt-BR" href="https://viniciuslidington.github.io/MacSnap/pt/" />
@@ -17,180 +14,261 @@
     <meta property="og:locale" content="{{og_locale}}" />
     <meta property="og:locale:alternate" content="{{alternate_og_locale}}" />
     <meta property="og:site_name" content="MacSnap" />
-    <meta
-      property="og:title"
-      content="{{copy.macsnap_your_windows_in_the_right_place}}"
-    />
-    <meta
-      property="og:description"
-      content="{{copy.snap_layouts_and_paired_window_resizing_a_small_native_u}}"
-    />
-    <meta
-      property="og:url"
-      content="{{canonical}}"
-    />
-    <meta
-      property="og:image"
-      content="{{social_image}}"
-    />
+    <meta property="og:title" content="{{copy.page_title}}" />
+    <meta property="og:description" content="{{copy.og_description}}" />
+    <meta property="og:url" content="{{canonical}}" />
+    <meta property="og:image" content="{{social_image}}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="{{copy.macsnap_your_windows_in_the_right_place_for_macos_intel_}}"
-    />
+    <meta property="og:image:alt" content="{{copy.og_image_alt}}" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="{{copy.macsnap_your_windows_in_the_right_place}}"
-    />
-    <meta
-      name="twitter:description"
-      content="{{copy.make_room_on_your_mac_with_a_free_open_source_native_win}}"
-    />
-    <meta
-      name="twitter:image"
-      content="{{social_image}}"
-    />
+    <meta name="twitter:title" content="{{copy.page_title}}" />
+    <meta name="twitter:description" content="{{copy.twitter_description}}" />
+    <meta name="twitter:image" content="{{social_image}}" />
     <link rel="icon" href="{{asset_prefix}}assets/icon-128.png" type="image/png" />
     <link rel="apple-touch-icon" href="{{asset_prefix}}assets/icon.png" />
     <link
       rel="preload"
-      href="{{asset_prefix}}assets/fonts/newsreader-latin.woff2"
+      href="{{asset_prefix}}assets/fonts/geist-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="{{asset_prefix}}assets/fonts/dm-sans-latin.woff2"
+      href="{{asset_prefix}}assets/fonts/geist-mono-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="{{asset_prefix}}styles.css" />
+    <script type="application/ld+json">{{faq_jsonld}}</script>
     <script type="application/json" id="site-copy">{{runtime_json}}</script>
     <script src="{{asset_prefix}}script.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#conteudo">{{copy.skip_to_content}}</a>
-    <header class="site-header wrap">
-      <a class="brand" href="#inicio" aria-label="{{copy.macsnap_home}}"
-        ><img src="{{asset_prefix}}assets/icon-128.png" width="40" height="40" alt="" /><span
-          >{{copy.macsnap}}<span class="brand-period">.</span></span></a>
-      <nav class="primary-nav" aria-label="{{copy.main_navigation}}">
-        <a href="#como-funciona">{{copy.how_it_works}}</a>
-        <a href="#instalar">{{copy.install}}</a>
-        <a
-          class="nav-github"
-          href="https://github.com/viniciuslidington/MacSnap"
-          >{{copy.github}} <span aria-hidden="true">↗</span></a>
-      </nav>
-      <div class="language-switch" role="group" aria-label="{{language_label}}">
-        <a href="{{en_href}}" lang="en" hreflang="en" aria-label="English" {{en_current|raw}} data-language-link>EN</a>
-        <span aria-hidden="true">/</span>
-        <a href="{{pt_href}}" lang="pt-BR" hreflang="pt-BR" aria-label="Português" {{pt_current|raw}} data-language-link>PT</a>
+    <a class="skip-link button-sm" href="#conteudo">{{copy.skip_to_content}}</a>
+
+    <header class="site-header-wrap">
+      <div class="site-header">
+        <a class="brand title-2" href="#inicio" aria-label="{{copy.macsnap_home}}">
+          <img src="{{asset_prefix}}assets/icon-128.png" width="28" height="28" alt="" />
+          <span>{{copy.macsnap}}</span>
+        </a>
+
+        <nav class="primary-nav" aria-label="{{copy.main_navigation}}">
+          <a class="title-4" href="#beneficios">{{copy.nav_benefits}}</a>
+          <a class="title-4" href="#como-funciona">{{copy.nav_how_it_works}}</a>
+          <a class="title-4" href="#instalar">{{copy.nav_install}}</a>
+          <a class="title-4" href="#duvidas">{{copy.nav_faq}}</a>
+          <a class="title-4 nav-external" href="https://github.com/viniciuslidington/MacSnap">
+            <span>{{copy.nav_github}}</span>
+            <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="language-switch caption-4" role="group" aria-label="{{language_label}}">
+            <a href="{{en_href}}" lang="en" hreflang="en" aria-label="English" {{en_current|raw}} data-language-link>EN</a>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <a href="{{pt_href}}" lang="pt-BR" hreflang="pt-BR" aria-label="Português" {{pt_current|raw}} data-language-link>PT</a>
+          </div>
+
+          <a
+            class="button button-sm header-download"
+            aria-label="{{copy.download_for_macos}}"
+            href="#instalar" data-install-link
+          >
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="header-download-label">{{copy.download}}</span>
+          </a>
+
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="{{copy.open_menu}}"
+            data-menu-toggle
+            data-open-label="{{copy.open_menu}}"
+            data-close-label="{{copy.close_menu}}"
+          >
+            <span class="menu-line menu-line-top" aria-hidden="true"></span>
+            <span class="menu-line menu-line-bottom" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
-      <a
-        class="button button-small header-download" aria-label="{{copy.download_for_macos}}"
-        href="#instalar" data-install-link
-        ><span class="header-download-label">{{copy.download}}</span> <span class="desktop-label">{{copy.for_macos}}</span><svg aria-hidden="true" viewBox="0 0 20 20">
-          <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a>
     </header>
+
+    <div class="mobile-menu" id="mobile-menu" data-mobile-menu aria-hidden="true" hidden>
+      <div class="mobile-menu-inner">
+        <nav class="mobile-nav" aria-label="{{copy.main_navigation}}">
+          <a class="heading-4 mobile-nav-item" href="#beneficios" data-mobile-link>{{copy.nav_benefits}}</a>
+          <a class="heading-4 mobile-nav-item" href="#como-funciona" data-mobile-link>{{copy.nav_how_it_works}}</a>
+          <a class="heading-4 mobile-nav-item" href="#instalar" data-mobile-link>{{copy.nav_install}}</a>
+          <a class="heading-4 mobile-nav-item" href="#duvidas" data-mobile-link>{{copy.nav_faq}}</a>
+          <a class="heading-4 mobile-nav-item" href="https://github.com/viniciuslidington/MacSnap" data-mobile-link>
+            <span>{{copy.nav_github}}</span>
+            <svg class="icon-md" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+        </nav>
+        <div class="mobile-menu-footer mobile-nav-item">
+          <a class="button button-md mobile-cta" href="#instalar" data-mobile-link>
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span>{{copy.download_for_macos}}</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
     <main id="conteudo">
       <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">
-            <span class="status-dot" aria-hidden="true"></span> {{copy.a_small_utility_for_your_mac}}
+          <p class="eyebrow-badge caption-4">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>{{copy.hero_eyebrow}}</span>
           </p>
-          <h1 id="hero-title">{{copy.your_windows}}<br />{{copy.in_the}} <em>{{copy.right_place}}</em></h1>
-          <p class="hero-description">
-            {{copy.a_workspace_that_works_for_you_pick_a_layout_snap_your_w}}
+          <h1 id="hero-title" class="heading-1 hero-heading">
+            {{copy.hero_line_1}}<br />{{copy.hero_line_2}}
+          </h1>
+          <p class="body-3 hero-subheadline">
+            {{copy.hero_subheadline}}
           </p>
           <div class="hero-actions">
-            <a
-              class="button"
-              href="#instalar" data-install-link
-              >{{copy.download_for_macos}}<svg aria-hidden="true" viewBox="0 0 20 20">
-                <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a><a class="text-link" href="#como-funciona"
-              >{{copy.meet_macsnap}} <span aria-hidden="true">↓</span></a>
+            <a class="button button-md" href="#instalar" data-install-link>
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+              </svg>
+              <span>{{copy.download_for_macos}}</span>
+            </a>
           </div>
-          <p class="compatibility">
-            {{copy.macos_13}} <span aria-hidden="true">/</span> {{copy.intel_and_apple_silicon}}
-          </p>
-          <p class="hero-note">{{copy.free_open_source_built_with_swift}}</p>
+          <ul class="hero-proof caption-2" aria-label="{{copy.hero_eyebrow}}">
+            <li>{{copy.hero_proof_os}}</li>
+            <li>{{copy.hero_proof_arch}}</li>
+            <li>{{copy.hero_proof_license}}</li>
+            <li>{{copy.hero_proof_swift}}</li>
+          </ul>
         </div>
+
         <figure class="hero-product" aria-labelledby="hero-caption">
-          <div class="workspace-art" aria-hidden="true">
-            <div class="workspace-top">
-              <span class="window-dots"><i></i><i></i><i></i></span><span>{{copy.a_place_for_every_idea}}</span><span class="workspace-time">9:41</span>
-            </div>
-            <div class="workspace-windows">
-              <div class="paper-window">
-                <div class="paper-bar">{{copy.notes}}</div>
-                <div class="paper-inner">
-                  <span class="paper-eyebrow">{{copy.ideas_for_today}}</span><span class="paper-heading"
-                    >{{copy.less_fiddling}}<br />{{copy.more_space}}</span><span class="paper-line"></span><span class="paper-line short"></span><span class="paper-line"></span><span class="paper-line medium"></span>
-                  <div class="paper-box"></div>
+          <div class="hero-stage">
+            <div class="workspace-art" aria-hidden="true">
+              <div class="workspace-top">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="caption-5">{{copy.workspace_bar_title}}</span>
+                <span class="workspace-time mono caption-5">9:41</span>
+              </div>
+              <div class="workspace-windows">
+                <div class="paper-window">
+                  <div class="paper-bar caption-5">{{copy.notes}}</div>
+                  <div class="paper-inner">
+                    <span class="caption-5 paper-eyebrow">{{copy.ideas_for_today}}</span>
+                    <span class="heading-5 paper-heading">{{copy.less_fiddling}}<br />{{copy.more_space}}</span>
+                    <span class="paper-line"></span>
+                    <span class="paper-line short"></span>
+                    <span class="paper-line medium"></span>
+                    <div class="paper-box"></div>
+                  </div>
+                </div>
+                <div class="empty-window">
+                  <div class="paper-bar caption-5">{{copy.your_next_project}}</div>
+                  <div class="empty-lines">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
                 </div>
               </div>
-              <div class="empty-window">
-                <div class="paper-bar">{{copy.your_next_project}}</div>
-                <div class="empty-lines">
-                  <span></span><span></span><span></span><span></span>
-                </div>
-              </div>
+              <span class="seam-mark"></span>
             </div>
-            <span class="seam-mark"></span>
+
+            <div class="native-menu">
+              <img
+                src="{{asset_prefix}}assets/menu-native.png"
+                width="620"
+                height="874"
+                alt="{{copy.menu_native_alt}}"
+                fetchpriority="high"
+              />
+            </div>
           </div>
-          <div class="native-menu">
-            <img
-              src="{{asset_prefix}}assets/menu-native.png?v=1.0.11-build.12"
-              width="620"
-              height="874"
-              alt="{{copy.macsnap_s_native_controls_left_right_max_and_center_quic}}"
-              fetchpriority="high"
-            />
-          </div>
-          <span class="product-annotation" aria-hidden="true"
-            >{{copy.right_there_in}}<br /><em>{{copy.your_menu_bar}}</em><svg viewBox="0 0 80 36">
-              <path d="M4 30c29 0 51-8 64-23m-13 1 15-3-1 14" /></svg></span>
-          <figcaption id="hero-caption">
-            {{copy.macsnap_s_native_interface_in_an_illustrative_compositio}}
+          <figcaption id="hero-caption" class="caption-4">
+            {{copy.hero_caption}}
           </figcaption>
         </figure>
       </section>
 
-      <div class="intro-strip wrap">
-        <p>{{copy.a_simpler_way_to_arrange_your_windows}}</p>
-        <div>
-          <span>{{copy.100_swift}}</span><span>{{copy.built_for_macos}}</span><a
-            href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-            >{{copy.mit_license}} <span aria-hidden="true">↗</span></a>
+      <section class="benefits-section wrap section-space reveal-section" id="beneficios" aria-labelledby="benefits-title">
+        <div class="section-header">
+          <p class="eyebrow caption-3">{{copy.benefits_eyebrow}}</p>
+          <h2 id="benefits-title" class="heading-3">{{copy.benefits_title}}</h2>
+          <p class="body-3 section-lead">{{copy.benefits_intro}}</p>
         </div>
-      </div>
 
-      <section
-        class="layouts-section wrap section-space"
-        id="como-funciona"
-        aria-labelledby="layouts-title"
-      >
-        <div class="section-heading">
-          <p class="eyebrow">
-            01 <span aria-hidden="true">/</span> {{copy.a_place_for_every_window}}
-          </p>
-          <div class="heading-row">
-            <h2 id="layouts-title">
-              {{copy.one_screen}}<br /><em>{{copy.make_room_for_more}}</em>
-            </h2>
-            <p>
-              {{copy.drag_a_window_to_reveal_the_layout_bar_pick_a_position_a}}
-            </p>
-          </div>
+        <div class="benefits-grid">
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V96H40V56ZM40,112H96v88H40Zm176,88H112V112H216v88Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">{{copy.benefit_1_title}}</h3>
+            <p class="body-6">{{copy.benefit_1_body}}</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M128,32a8,8,0,0,0-8,8V216a8,8,0,0,0,16,0V40A8,8,0,0,0,128,32ZM88,64H48A16,16,0,0,0,32,80v96a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V80A16,16,0,0,0,88,64Zm0,112H48V80H88ZM208,64H168a16,16,0,0,0-16,16v96a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V80A16,16,0,0,0,208,64Zm0,112H168V80h40Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">{{copy.benefit_2_title}}</h3>
+            <p class="body-6">{{copy.benefit_2_body}}</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">{{copy.benefit_3_title}}</h3>
+            <p class="body-6">{{copy.benefit_3_body}}</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.53,15.53,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,104.62-80,109.18-13.53-4.51-80-30.69-80-109.18V56H208ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.68l50.34-50.34a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">{{copy.benefit_4_title}}</h3>
+            <p class="body-6">{{copy.benefit_4_body}}</p>
+          </article>
         </div>
+      </section>
+
+      <section class="layouts-section wrap section-space reveal-section" id="como-funciona" aria-labelledby="layouts-title">
+        <div class="section-header-split">
+          <div>
+            <p class="eyebrow caption-3">{{copy.layouts_eyebrow}}</p>
+            <h2 id="layouts-title" class="heading-3">{{copy.layouts_title}}</h2>
+          </div>
+          <p class="body-3 section-lead">{{copy.layouts_body}}</p>
+        </div>
+
         <figure class="layouts-capture">
-          <div class="layout-label">
-            <span class="small-cross" aria-hidden="true">+</span><span>{{copy.there_when_you_need_it}}</span>
+          <div class="layout-label caption-4">
+            <span>{{copy.there_when_you_need_it}}</span>
           </div>
           <div class="layout-stage" data-layout-demo>
             <div class="layout-backdrop" aria-hidden="true">
@@ -208,184 +286,92 @@
                 <rect x="0.5" y="0.5" width="10" height="11" rx="2" />
                 <rect x="13.5" y="0.5" width="10" height="11" rx="2" />
               </svg>
-              <span aria-hidden="true"
-                ><svg viewBox="0 0 9 6"><path d="m1 1 3.5 4L8 1" /></svg></span>
+              <span aria-hidden="true">
+                <svg viewBox="0 0 256 256">
+                  <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
             </button>
             <div class="layout-panel" id="layout-panel">
-              <div
-                class="layout-playground"
-                role="group"
-                aria-label="{{copy.explore_the_layout_slots}}"
-              >
+              <div class="layout-playground" role="group" aria-label="{{copy.explore_the_layout_slots}}">
                 <div class="layout-template" role="group" aria-label="{{copy.halves}}">
-                  <button
-                    type="button"
-                    aria-label="{{copy.left_half}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.right_half}}"
-                    aria-pressed="false"
-                  ></button>
+                  <button type="button" aria-label="{{copy.left_half}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.right_half}}" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-thirds"
-                  role="group"
-                  aria-label="{{copy.thirds}}"
-                >
-                  <button
-                    type="button"
-                    aria-label="{{copy.left_third}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.middle_third}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.right_third}}"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-thirds" role="group" aria-label="{{copy.thirds}}">
+                  <button type="button" aria-label="{{copy.left_third}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.middle_third}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.right_third}}" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-wide-left"
-                  role="group"
-                  aria-label="{{copy.left_two_thirds}}"
-                >
-                  <button
-                    type="button"
-                    aria-label="{{copy.left_two_thirds}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.right_one_third}}"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-wide-left" role="group" aria-label="{{copy.left_two_thirds}}">
+                  <button type="button" aria-label="{{copy.left_two_thirds}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.right_one_third}}" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-wide-right"
-                  role="group"
-                  aria-label="{{copy.right_two_thirds}}"
-                >
-                  <button
-                    type="button"
-                    aria-label="{{copy.left_one_third}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.right_two_thirds}}"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-wide-right" role="group" aria-label="{{copy.right_two_thirds}}">
+                  <button type="button" aria-label="{{copy.left_one_third}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.right_two_thirds}}" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-quarters"
-                  role="group"
-                  aria-label="{{copy.quarters}}"
-                >
-                  <button
-                    type="button"
-                    aria-label="{{copy.top_left_quarter}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.top_right_quarter}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.bottom_left_quarter}}"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="{{copy.bottom_right_quarter}}"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-quarters" role="group" aria-label="{{copy.quarters}}">
+                  <button type="button" aria-label="{{copy.top_left_quarter}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.top_right_quarter}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.bottom_left_quarter}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.bottom_right_quarter}}" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-max"
-                  role="group"
-                  aria-label="{{copy.maximize}}"
-                >
-                  <button
-                    type="button"
-                    aria-label="{{copy.maximized_window}}"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-max" role="group" aria-label="{{copy.maximize}}">
+                  <button type="button" aria-label="{{copy.maximized_window}}" aria-pressed="false"></button>
                 </div>
               </div>
             </div>
           </div>
-          <figcaption data-layout-caption aria-live="polite">
-            {{copy.hover_or_tap_to_explore_illustrative_layout_demo}}
+          <figcaption class="caption-2" data-layout-caption aria-live="polite">
+            {{copy.hover_or_tap_to_explore}}
           </figcaption>
         </figure>
+
         <ul class="layout-types" aria-label="{{copy.layout_examples}}">
           <li>
-            <span class="mini-layout halves" aria-hidden="true"
-              ><i></i><i></i></span><span>{{copy.halves}}</span>
+            <span class="mini-layout halves" aria-hidden="true"><i></i><i></i></span>
+            <span class="title-4">{{copy.halves}}</span>
           </li>
           <li>
-            <span class="mini-layout thirds" aria-hidden="true"
-              ><i></i><i></i><i></i></span><span>{{copy.thirds}}</span>
+            <span class="mini-layout thirds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="title-4">{{copy.thirds}}</span>
           </li>
           <li>
-            <span class="mini-layout asymmetric" aria-hidden="true"
-              ><i></i><i></i></span><span>{{copy.your_way}}</span>
+            <span class="mini-layout asymmetric" aria-hidden="true"><i></i><i></i></span>
+            <span class="title-4">{{copy.asymmetric}}</span>
           </li>
           <li>
-            <span class="mini-layout quarters" aria-hidden="true"
-              ><i></i><i></i><i></i><i></i></span><span>{{copy.quarters}}</span>
+            <span class="mini-layout quarters" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="title-4">{{copy.quarters}}</span>
           </li>
         </ul>
-        <p class="section-footnote">
-          {{copy.want_a_shortcut_drag_to_a_screen_edge_or_use_left_right_}}
-        </p>
+        <p class="body-6 section-footnote">{{copy.layouts_footnote}}</p>
       </section>
 
-      <section
-        class="paired-section section-space"
-        aria-labelledby="paired-title"
-      >
+      <section class="paired-section section-space reveal-section" aria-labelledby="paired-title">
         <div class="wrap paired-grid">
           <div class="paired-copy">
-            <p class="eyebrow">
-              02 <span aria-hidden="true">/</span> {{copy.two_windows_one_divider}}
-            </p>
-            <h2 id="paired-title">
-              {{copy.resize_one}}<br /><em>{{copy.the_other_follows}}</em>
-            </h2>
-            <p>
-              {{copy.when_two_windows_form_a_pair_the_divider_lets_you_change}}
-            </p>
-            <p class="quiet">{{copy.more_room_for_whatever_you_re_working_on}}</p>
+            <p class="eyebrow caption-3">{{copy.paired_eyebrow}}</p>
+            <h2 id="paired-title" class="heading-3">{{copy.paired_title}}</h2>
+            <p class="body-3">{{copy.paired_body}}</p>
+            <p class="body-5 paired-detail">{{copy.paired_detail}}</p>
           </div>
           <figure class="pair-figure" data-pair-demo>
-            <div
-              class="pair-diagram"
-              role="group"
-              aria-label="{{copy.illustration_of_two_windows_sharing_a_screen}}"
-            >
+            <div class="pair-diagram" role="group" aria-label="{{copy.pair_diagram_label}}">
               <div class="pair-first">
-                <span class="diagram-title">{{copy.your_work}}</span>
-                <div class="diagram-heading">{{copy.room}}<br />{{copy.to_create}}</div>
+                <span class="caption-4 diagram-title">{{copy.your_work}}</span>
+                <div class="heading-5 diagram-heading">{{copy.room_to_create}}</div>
                 <div class="diagram-lines"><i></i><i></i><i></i></div>
               </div>
               <div class="pair-divider">
-                <span data-static-divider aria-hidden="true"
-                  ><i></i><i></i></span>
+                <span data-static-divider aria-hidden="true"><i></i><i></i></span>
                 <button
                   class="pair-handle"
                   data-pair-handle
                   type="button"
                   role="slider"
-                  aria-label="{{copy.adjust_the_split_between_the_windows}}"
+                  aria-label="{{copy.adjust_the_split}}"
                   aria-orientation="horizontal"
                   aria-valuemin="40"
                   aria-valuemax="70"
@@ -397,29 +383,20 @@
                 </button>
               </div>
               <div class="pair-second">
-                <span class="diagram-title">{{copy.your_reference}}</span>
+                <span class="caption-4 diagram-title">{{copy.your_reference}}</span>
                 <div class="reference-sheet"><i></i><i></i><i></i><i></i></div>
               </div>
-              <span class="ratio-caption" data-pair-ratio aria-hidden="true"
-                >2/3 <span aria-hidden="true">↔</span> 1/3</span>
             </div>
-            <p class="pair-hint" id="pair-demo-hint" hidden>
-              {{copy.drag_the_divider_or_use_the_arrow_keys}}
-            </p>
-            <figcaption id="pair-demo-caption">
-              {{copy.illustrative_demo_in_the_app_drag_the_divider_between_yo}}
-            </figcaption>
+            <div class="pair-meta">
+              <span class="ratio-caption mono caption-3" data-pair-ratio aria-hidden="true">65% ↔ 35%</span>
+              <p class="pair-hint caption-2" id="pair-demo-hint" hidden>{{copy.drag_divider_hint}}</p>
+              <figcaption id="pair-demo-caption" class="caption-4">{{copy.pair_caption}}</figcaption>
+            </div>
           </figure>
         </div>
       </section>
 
-      <section
-        class="screens-section wrap section-space"
-        aria-labelledby="screens-title"
-      >
-        <p class="eyebrow">
-          03 <span aria-hidden="true">/</span> {{copy.your_workspace_your_way}}
-        </p>
+      <section class="screens-section wrap section-space reveal-section" aria-labelledby="screens-title">
         <div class="screens-grid">
           <div class="screen-drawing" aria-hidden="true">
             <div class="landscape-screen">
@@ -428,259 +405,336 @@
             <div class="portrait-screen">
               <div><i></i><i></i><i></i></div>
             </div>
-            <span class="screen-ground"></span>
           </div>
-          <div>
-            <h2 id="screens-title">
-              {{copy.a_vertical_screen}}<br /><em>{{copy.room_for_three}}</em>
-            </h2>
-            <p>
-              {{copy.macos_already_offers_half_screen_and_quarter_screen_layo}}
-            </p>
-            <p>
-              {{copy.editor_at_the_top_browser_in_the_middle_reference_at_the}}
-            </p>
-            <p class="quiet">
-              {{copy.some_apps_enforce_minimum_window_sizes_which_can_limit_t}}
-            </p>
+          <div class="screens-copy">
+            <p class="eyebrow caption-3">{{copy.screens_eyebrow}}</p>
+            <h2 id="screens-title" class="heading-3">{{copy.screens_title}}</h2>
+            <p class="body-3">{{copy.screens_body_1}}</p>
+            <p class="body-3">{{copy.screens_body_2}}</p>
+            <p class="caption-2 screens-caveat">{{copy.screens_caveat}}</p>
           </div>
         </div>
       </section>
 
-      <section
-        class="install-section section-space"
-        id="instalar"
-        aria-labelledby="install-title"
-      >
+      <section class="tagline-section wrap" id="manifesto" aria-label="{{copy.tagline_reveal}}">
+        <p class="heading-2 tagline-reveal" data-tagline-reveal>{{copy.tagline_reveal}}</p>
+      </section>
+
+      <section class="install-section section-space reveal-section" id="instalar" aria-labelledby="install-title">
         <div class="wrap">
-          <div class="heading-row">
+          <div class="section-header-split install-header">
             <div>
-              <p class="eyebrow">{{copy.ready_to_try_it}}</p>
-              <h2 id="install-title">
-                {{copy.a_small_app}}<br /><em>{{copy.a_little_more_room}}</em>
-              </h2>
+              <p class="eyebrow caption-3">{{copy.install_eyebrow}}</p>
+              <h2 id="install-title" class="heading-3">{{copy.install_title}}</h2>
+              <p class="body-3 section-lead">{{copy.install_intro}}</p>
             </div>
-            <a
-              class="button"
-              href="{{download_url}}" data-release-download
-              >{{installer.download_label}}<svg aria-hidden="true" viewBox="0 0 20 20">
-                <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a>
+            <a class="button button-md" href="{{download_url}}" data-release-download>
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+              </svg>
+              <span>{{installer.download_label}}</span>
+            </a>
           </div>
-          <p class="install-intro">{{copy.install_intro}}</p>
-          <p class="install-route-label">{{copy.install_route_label}}</p>
+
+          <p class="install-route-label caption-3">{{copy.install_route_label}}</p>
+
           <ol class="install-steps">
-            <li>
-              <span class="step-number">01</span>
-              <h3>{{installer.first_title}}</h3>
-              <p>
-                {{installer.first_body}}
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">01</span>
+              <h3 class="title-2">{{installer.first_title}}</h3>
+              <p class="body-6">{{installer.first_body}}</p>
             </li>
-            <li>
-              <span class="step-number">02</span>
-              <h3>{{copy.move_it_to_applications}}</h3>
-              <p>
-                {{installer.second_body}}
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">02</span>
+              <h3 class="title-2">{{copy.move_to_applications}}</h3>
+              <p class="body-6">{{installer.second_body}}</p>
             </li>
-            <li>
-              <span class="step-number">03</span>
-              <h3>{{copy.open_anyway_title}}</h3>
-              <p>{{copy.open_anyway_body}}</p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">03</span>
+              <h3 class="title-2">{{copy.open_anyway_title}}</h3>
+              <p class="body-6">{{copy.open_anyway_body}}</p>
             </li>
-            <li>
-              <span class="step-number">04</span>
-              <h3>{{copy.allow_accessibility_access}}</h3>
-              <p>
-                {{copy.in_system_settings_privacy_security_accessibility_allow_}}
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">04</span>
+              <h3 class="title-2">{{copy.allow_accessibility}}</h3>
+              <p class="body-6">{{copy.allow_accessibility_body}}</p>
             </li>
           </ol>
+
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
-            <h3 id="native-tiling-title">{{copy.native_tiling_title}}</h3>
-            <p>{{copy.native_tiling_intro}}</p>
-            <ul>
-              <li>{{copy.native_tiling_edges}}</li>
-              <li>{{copy.native_tiling_menubar}}</li>
-              <li>{{copy.native_tiling_option}}</li>
-            </ul>
+            <div class="native-tiling-copy">
+              <h3 id="native-tiling-title" class="title-2">{{copy.native_tiling_title}}</h3>
+              <p class="body-6">{{copy.native_tiling_intro}}</p>
+              <ul class="native-tiling-list body-6">
+                <li>{{copy.native_tiling_edges}}</li>
+                <li>{{copy.native_tiling_menubar}}</li>
+                <li>{{copy.native_tiling_option}}</li>
+              </ul>
+              <p class="body-6">
+                {{copy.native_tiling_footer}}
+                <a href="{{copy.native_tiling_url}}">{{copy.native_tiling_link}}</a>
+              </p>
+            </div>
             <figure class="native-tiling-example">
-              <img src="{{asset_prefix}}assets/macos-window-tiling-settings.png" width="472" height="158"
-                   loading="lazy" alt="{{copy.native_tiling_image_alt}}" />
-              <figcaption>{{copy.native_tiling_image_caption}}</figcaption>
+              <img
+                src="{{asset_prefix}}assets/macos-window-tiling-settings.png"
+                width="472"
+                height="158"
+                loading="lazy"
+                alt="{{copy.native_tiling_image_alt}}"
+              />
+              <figcaption class="caption-4">{{copy.native_tiling_image_caption}}</figcaption>
             </figure>
-            <p>{{copy.native_tiling_footer}} <a href="{{copy.native_tiling_url}}">{{copy.native_tiling_link}}</a></p>
           </aside>
+
           <aside class="installation-note" aria-labelledby="install-note-title">
             <figure class="gatekeeper-example">
-              <img src="{{asset_prefix}}assets/macos-open-warning.png" width="300" height="313"
-                   loading="lazy" alt="{{copy.warning_alt}}" />
-              <figcaption>{{copy.warning_caption}}</figcaption>
+              <img
+                src="{{asset_prefix}}assets/macos-open-warning.png"
+                width="300"
+                height="313"
+                loading="lazy"
+                alt="{{copy.warning_alt}}"
+              />
+              <figcaption class="caption-4">{{copy.warning_caption}}</figcaption>
             </figure>
             <div class="installation-explanation">
-              <h3 id="install-note-title">{{copy.independently_distributed}}</h3>
-              <p>{{copy.the_current_release_is_ad_hoc_signed_and_isn_t_notarized}}</p>
-              <p>{{copy.notarization_cost}} <a href="https://developer.apple.com/programs/enroll/">{{copy.apple_program_link}}</a>.</p>
-              <p>{{copy.trust_explanation}} <a href="https://github.com/viniciuslidington/MacSnap">{{copy.review_source}}</a> ·
-                <a href="{{apple_support}}">{{copy.apple_s_official_guidance}}</a></p>
+              <h3 id="install-note-title" class="title-2">{{copy.independently_distributed}}</h3>
+              <p class="body-6">{{copy.ad_hoc_notice_prefix}}</p>
+              <p class="body-6">
+                {{copy.notarization_cost}}
+                <a href="https://developer.apple.com/programs/enroll/">{{copy.apple_program_link}}</a>.
+              </p>
+              <p class="body-6">
+                {{copy.trust_explanation}}
+                <a href="https://github.com/viniciuslidington/MacSnap">{{copy.review_source}}</a> ·
+                <a href="{{apple_support}}">{{copy.apple_guidance}}</a>
+              </p>
             </div>
           </aside>
-          <p class="release-fallback">
-            {{copy.download_didn_t_start}}
-            <a
-              href="https://github.com/viniciuslidington/MacSnap/releases/latest"
-              >{{copy.visit_the_release_page}} <span aria-hidden="true">↗</span></a>
+
+          <p class="caption-2 release-fallback">
+            {{copy.download_fallback_prefix}}
+            <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">{{copy.visit_release_page}}</a>
           </p>
+
           <details class="terminal-install" id="terminal-install">
             <summary>
-              <span class="terminal-icon" aria-hidden="true">›_</span>
-              <span
-                ><strong>{{copy.prefer_the_terminal}}</strong><span class="terminal-subtitle"
-                  >{{copy.get_the_installation_command}}</span></span>
-              <span class="terminal-chevron" aria-hidden="true">+</span>
+              <span class="terminal-icon" aria-hidden="true">
+                <svg class="icon-md" viewBox="0 0 256 256">
+                  <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM117.66,121.66a8,8,0,0,1,0,12.68l-40,32a8,8,0,1,1-10-12.5L100,128,67.66,102.16a8,8,0,0,1,10-12.5ZM184,152a8,8,0,0,1-8,8H136a8,8,0,0,1,0-16h40A8,8,0,0,1,184,152Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="terminal-summary-text">
+                <span class="title-3">{{copy.prefer_terminal}}</span>
+                <span class="caption-2 terminal-subtitle">{{copy.terminal_subtitle}}</span>
+              </span>
+              <span class="terminal-chevron" aria-hidden="true">
+                <svg class="icon-sm" viewBox="0 0 256 256">
+                  <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
             </summary>
-            <p>
-              {{copy.the_installer_downloads_the_app_sets_up_launch_at_login_}}
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/install.sh"
-                >{{copy.read_the_script_before_running_it}}</a>.
-            </p>
-            <p>{{copy.terminal_permissions}}</p>
-            <div class="code-box">
-              <!-- prettier-ignore -->
-              <code id="install-command">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/viniciuslidington/MacSnap/main/install.sh)"</code>
-              <button type="button" data-copy-command hidden>
-                {{copy.copy_command}}
-              </button>
+            <div class="terminal-body">
+              <p class="body-6">
+                {{copy.terminal_description_prefix}}
+                <a href="https://github.com/viniciuslidington/MacSnap/blob/main/install.sh">{{copy.read_the_script}}</a>.
+              </p>
+              <p class="body-6">{{copy.terminal_permissions}}</p>
+              <div class="code-box">
+                <!-- prettier-ignore -->
+                <code id="install-command" class="mono caption-4">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/viniciuslidington/MacSnap/main/install.sh)"</code>
+                <button class="button-secondary button-sm" type="button" data-copy-command hidden>
+                  {{copy.copy_command}}
+                </button>
+              </div>
+              <p class="copy-status caption-2" role="status" aria-live="polite"></p>
+              <p class="body-6">{{copy.after_install}}</p>
             </div>
-            <p class="copy-status" role="status" aria-live="polite"></p>
-            <p>{{copy.after_install}}</p>
           </details>
         </div>
       </section>
 
-      <section
-        class="about-section wrap section-space"
-        aria-labelledby="about-title"
-      >
-        <div class="about-grid">
-          <div>
-            <p class="eyebrow">{{copy.small_by_design_open_by_choice}}</p>
-            <h2 id="about-title">
-              {{copy.built_with_swift}}<br /><em>{{copy.shared_with_you}}</em>
-            </h2>
-          </div>
-          <div class="about-copy">
-            <p>
-              {{copy.macsnap_is_a_personal_project_by_vinicius_lidington_buil}}
-            </p>
-            <p>
-              {{copy.the_source_is_open_take_a_look_at_how_it_works_follow_it}}
-            </p>
-            <div class="about-links">
-              <a
-                class="text-link"
-                href="https://github.com/viniciuslidington/MacSnap"
-                >{{copy.explore_the_code}} <span aria-hidden="true">↗</span></a><a
-                class="text-link"
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md"
-                >{{copy.read_the_architecture_notes}} <span aria-hidden="true">↗</span></a>
+      <section class="proof-section wrap section-space reveal-section" id="codigo" aria-labelledby="proof-title">
+        <div class="proof-grid">
+          <div class="proof-copy">
+            <p class="eyebrow caption-3">{{copy.proof_eyebrow}}</p>
+            <h2 id="proof-title" class="heading-3">{{copy.proof_title}}</h2>
+            <p class="body-3">{{copy.proof_body_1}}</p>
+            <p class="body-3">{{copy.proof_body_2}}</p>
+            <div class="proof-links">
+              <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap">
+                <span>{{copy.explore_the_code}}</span>
+                <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                  <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+              <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md">
+                <span>{{copy.read_architecture_notes}}</span>
+                <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                  <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
             </div>
+          </div>
+
+          <div class="proof-stats">
+            <article class="stat-card">
+              <p class="heading-5">{{copy.proof_stat_1_value}}</p>
+              <p class="body-6">{{copy.proof_stat_1_label}}</p>
+            </article>
+            <article class="stat-card">
+              <p class="heading-5">{{copy.proof_stat_2_value}}</p>
+              <p class="body-6">{{copy.proof_stat_2_label}}</p>
+            </article>
+            <article class="stat-card">
+              <p class="heading-5">{{copy.proof_stat_3_value}}</p>
+              <p class="body-6">{{copy.proof_stat_3_label}}</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section
-        class="faq-section wrap section-space"
-        id="duvidas"
-        aria-labelledby="faq-title"
-      >
-        <div>
-          <p class="eyebrow">{{copy.before_you_start}}</p>
-          <h2 id="faq-title">{{copy.a_few}}<br /><em>{{copy.answers}}</em></h2>
-          <p>
-            {{copy.still_have_a_question}}<br /><a
-              href="https://github.com/viniciuslidington/MacSnap/issues"
-              >{{copy.ask_on_github}} <span aria-hidden="true">↗</span></a>
+      <section class="faq-section wrap section-space reveal-section" id="duvidas" aria-labelledby="faq-title">
+        <div class="faq-aside">
+          <p class="eyebrow caption-3">{{copy.faq_eyebrow}}</p>
+          <h2 id="faq-title" class="heading-3">{{copy.faq_title}}</h2>
+          <p class="body-6 faq-intro">
+            {{copy.faq_intro}}
+            <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap/issues">
+              <span>{{copy.ask_on_github}}</span>
+              <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
           </p>
         </div>
+
         <div class="faq-list">
           <details>
-            <summary>{{copy.why_did_i_build_macsnap}}</summary>
-            <p>
-              {{copy.after_using_other_operating_systems_i_wanted_more_flexib}}
+            <summary class="title-3">
+              <span>{{copy.faq_1_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">{{copy.faq_1_a}}</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>{{copy.faq_2_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">{{copy.faq_2_a}}</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>{{copy.faq_3_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">{{copy.faq_3_a}}</p>
+          </details>
+
+          <details id="privacidade">
+            <summary class="title-3">
+              <span>{{copy.faq_4_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              {{copy.faq_4_a_prefix}}
+              <a href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE">{{copy.mit_license_inline}}</a>.
             </p>
           </details>
+
           <details>
-            <summary>{{copy.which_macs_does_it_support}}</summary>
-            <p>
-              {{copy.the_universal_download_supports_both_intel_and_apple_sil}}
+            <summary class="title-3">
+              <span>{{copy.faq_5_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">{{copy.faq_5_a}}</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>{{copy.faq_6_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              {{copy.faq_6_a_prefix}}
+              <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">{{copy.latest_release}}</a>{{copy.faq_6_a_suffix}}
             </p>
           </details>
+
           <details>
-            <summary>{{copy.is_macsnap_free}}</summary>
-            <p>
-              {{copy.yes_macsnap_is_free_to_download_and_the_source_code_is_a}}
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-                >{{copy.mit_license_2}}</a>.
+            <summary class="title-3">
+              <span>{{copy.faq_7_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              {{copy.faq_7_a_prefix}}
+              <a href="https://github.com/viniciuslidington/MacSnap/issues">{{copy.open_an_issue}}</a>
+              {{copy.faq_7_a_suffix}}
             </p>
           </details>
+
           <details>
-            <summary>{{copy.why_does_it_need_accessibility_access}}</summary>
-            <p>
-              {{copy.macos_requires_this_permission_so_macsnap_can_read_windo}}
-            </p>
-          </details>
-          <details>
-            <summary>{{copy.how_do_i_update_it}}</summary>
-            <p>
-              {{copy.download_the}}
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/releases/latest"
-                >{{copy.latest_release}}</a>{{copy.quit_macsnap_and_replace_the_app_in_applications_with_th}}
-            </p>
-          </details>
-          <details>
-            <summary>{{copy.what_if_a_window_won_t_fit}}</summary>
-            <p>
-              {{copy.some_apps_set_minimum_sizes_or_restrict_resizing_if_some}}
-              <a href="https://github.com/viniciuslidington/MacSnap/issues"
-                >{{copy.open_an_issue}}</a>
-              {{copy.with_your_macos_version_the_app_involved_and_the_steps_t}}
-            </p>
+            <summary class="title-3">
+              <span>{{copy.faq_8_q}}</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">{{copy.faq_8_a}}</p>
           </details>
         </div>
       </section>
 
-      <section class="closing-section wrap" aria-labelledby="closing-title">
-        <div class="closing-mark" aria-hidden="true">
-          <span></span><span></span>
+      <section class="closing-section wrap reveal-section" id="baixar" aria-labelledby="closing-title">
+        <div class="closing-card">
+          <p class="eyebrow caption-3">{{copy.closing_eyebrow}}</p>
+          <h2 id="closing-title" class="heading-2">{{copy.closing_title}}</h2>
+          <p class="body-3 closing-subtitle">{{copy.closing_subtitle}}</p>
+          <a class="button button-md" href="#instalar" data-install-link>
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span>{{copy.download_for_macos}}</span>
+          </a>
         </div>
-        <p class="eyebrow">{{copy.a_place_for_everything}}</p>
-        <h2 id="closing-title">
-          {{copy.make_room}}<br />{{copy.for_what}} <em>{{copy.matters}}</em>
-        </h2>
-        <a
-          class="button"
-          href="#instalar" data-install-link
-          >{{copy.try_macsnap}} <span aria-hidden="true">↗</span></a>
-        <p>{{copy.for_your_mac_open_source}}</p>
       </section>
     </main>
+
     <footer class="site-footer wrap">
-      <a class="brand" href="#inicio"
-        ><img src="{{asset_prefix}}assets/icon-128.png" width="30" height="30" alt="" /><span
-          >{{copy.macsnap_2}}</span></a>
-      <p>
-        {{copy.a_project_by}}
-        <a href="https://github.com/viniciuslidington">{{copy.vinicius_lidington}}</a>.
-      </p>
-      <nav aria-label="{{copy.project_links}}">
-        <a href="https://github.com/viniciuslidington/MacSnap">{{copy.github}}</a><a href="https://github.com/viniciuslidington/MacSnap/releases"
-          >{{copy.releases}}</a><a
-          href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-          >{{copy.mit_license}}</a>
+      <div class="footer-brand-group">
+        <a class="brand title-3" href="#inicio">
+          <img src="{{asset_prefix}}assets/icon-128.png" width="24" height="24" alt="" />
+          <span>{{copy.macsnap}}</span>
+        </a>
+        <p class="caption-4">
+          {{copy.footer_author_prefix}}
+          <a href="https://github.com/viniciuslidington">{{copy.vinicius_lidington}}</a>.
+        </p>
+      </div>
+      <nav class="footer-nav caption-4" aria-label="{{copy.project_links}}">
+        <a href="https://github.com/viniciuslidington/MacSnap">{{copy.nav_github}}</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/releases">{{copy.footer_releases}}</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md">{{copy.footer_architecture}}</a>
+        <a href="#privacidade">{{copy.footer_privacy}}</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE">{{copy.footer_license}}</a>
       </nav>
     </footer>
   </body>

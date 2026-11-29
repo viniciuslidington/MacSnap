@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fafafa" />
+    <meta name="robots" content="noindex" />
+    <title>Page not found: MacSnap</title>
+    <link rel="icon" href="/MacSnap/assets/icon-128.png" type="image/png" />
+    <style>
+      @font-face {
+        font-family: "Geist";
+        src: url("/MacSnap/assets/fonts/geist-latin.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400 700;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Geist Mono";
+        src: url("/MacSnap/assets/fonts/geist-mono-latin.woff2") format("woff2");
+        font-style: normal;
+        font-weight: 400 500;
+        font-display: swap;
+      }
+      :root {
+        --bg: #fafafa;
+        --surface: #ffffff;
+        --ink: #000000;
+        --muted: #525252;
+        --border: #e5e5e5;
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Geist", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        width: min(480px, 100%);
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 32px;
+        text-align: center;
+      }
+      .icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        margin: 0 auto 24px;
+        display: block;
+      }
+      .code {
+        margin: 0 0 8px;
+        font-family: "Geist Mono", monospace;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      h1 {
+        margin: 0 0 12px;
+        font-size: 30px;
+        line-height: 36px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 24px;
+        font-size: 16px;
+        line-height: 24px;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+      }
+      a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: transform 300ms var(--ease-out), background-color 300ms var(--ease-out);
+      }
+      .primary {
+        background: var(--ink);
+        color: var(--surface);
+        border: 1px solid var(--ink);
+      }
+      .primary:hover {
+        background: #262626;
+      }
+      .secondary {
+        background: var(--surface);
+        color: var(--ink);
+        border: 1px solid var(--border);
+      }
+      .secondary:hover {
+        background: #f5f5f5;
+      }
+      a:active {
+        transform: scale(0.98);
+      }
+      a:focus-visible {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="icon" src="/MacSnap/assets/icon-128.png" width="48" height="48" alt="MacSnap" />
+      <p class="code">404</p>
+      <h1>Page not found</h1>
+      <p>The page you requested does not exist on this site. Return to the MacSnap landing page in English or Portuguese.</p>
+      <div class="actions">
+        <a class="primary" href="/MacSnap/">Back to MacSnap (EN)</a>
+        <a class="secondary" href="/MacSnap/pt/">Voltar ao MacSnap (PT)</a>
+      </div>
+    </main>
+  </body>
+</html>

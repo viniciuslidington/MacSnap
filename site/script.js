@@ -1,13 +1,110 @@
-// Content and downloads work without JavaScript. Demos are progressive enhancements.
+// Content and downloads work without JavaScript. Demos and reveals are progressive enhancements.
+document.documentElement.classList.add("has-js");
+
 const copy = JSON.parse(document.querySelector("#site-copy").textContent);
 const formatCopy = (message, values) =>
   message.replace(/\{(\w+)\}/g, (token, key) => values[key] ?? token);
+
 // Each language is a real static page; keep the current section when switching.
 for (const link of document.querySelectorAll("[data-language-link]")) {
   link.addEventListener("click", () => {
     link.hash = window.location.hash;
   });
 }
+
+// Open target <details> (such as #privacidade) when navigating by hash.
+function openHashDetails() {
+  const id = window.location.hash.slice(1);
+  if (!id) return;
+  const target = document.getElementById(id);
+  if (target && target.tagName === "DETAILS") target.open = true;
+}
+window.addEventListener("hashchange", openHashDetails);
+openHashDetails();
+
+// Mobile full-height menu toggle with staggered link entrance.
+const menuToggle = document.querySelector("[data-menu-toggle]");
+const mobileMenu = document.querySelector("[data-mobile-menu]");
+if (menuToggle && mobileMenu) {
+  let menuOpen = false;
+  let closeTimer = 0;
+
+  const setMenuOpen = (open, { restoreFocus = false } = {}) => {
+    if (menuOpen === open) return;
+    menuOpen = open;
+    clearTimeout(closeTimer);
+    menuToggle.setAttribute("aria-expanded", String(open));
+    menuToggle.setAttribute(
+      "aria-label",
+      open ? menuToggle.dataset.closeLabel : menuToggle.dataset.openLabel,
+    );
+    document.body.classList.toggle("menu-open", open);
+    mobileMenu.setAttribute("aria-hidden", String(!open));
+
+    if (open) {
+      mobileMenu.hidden = false;
+      requestAnimationFrame(() => {
+        if (menuOpen) mobileMenu.classList.add("is-open");
+      });
+    } else {
+      mobileMenu.classList.remove("is-open");
+      closeTimer = setTimeout(() => {
+        if (!menuOpen) mobileMenu.hidden = true;
+      }, 500);
+      if (restoreFocus) menuToggle.focus({ preventScroll: true });
+    }
+  };
+
+  menuToggle.addEventListener("click", () => setMenuOpen(!menuOpen));
+
+  for (const link of mobileMenu.querySelectorAll("[data-mobile-link]")) {
+    link.addEventListener("click", () => setMenuOpen(false));
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && menuOpen) {
+      event.preventDefault();
+      setMenuOpen(false, { restoreFocus: true });
+    }
+  });
+
+  const desktopQuery = window.matchMedia("(min-width: 961px)");
+  desktopQuery.addEventListener("change", (event) => {
+    if (event.matches && menuOpen) setMenuOpen(false);
+  });
+}
+
+// Active section indicator in primary navigation.
+const navLinks = [...document.querySelectorAll('.primary-nav a[href^="#"]')];
+if (navLinks.length && typeof IntersectionObserver === "function") {
+  const linkById = new Map();
+  const sections = [];
+  for (const link of navLinks) {
+    const id = link.getAttribute("href").slice(1);
+    const section = document.getElementById(id);
+    if (section) {
+      linkById.set(id, link);
+      sections.push(section);
+    }
+  }
+  const setActiveNav = (activeId) => {
+    for (const [id, link] of linkById) {
+      if (id === activeId) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  };
+  const navObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) setActiveNav(entry.target.id);
+      }
+    },
+    { rootMargin: "-25% 0px -60% 0px", threshold: 0 },
+  );
+  sections.forEach((section) => navObserver.observe(section));
+}
+
+// Copy terminal install command with inline polite confirmation.
 const copyButton = document.querySelector("[data-copy-command]");
 const command = document.querySelector("#install-command");
 const copyStatus = document.querySelector(".copy-status");
@@ -70,8 +167,8 @@ function configureMotion() {
         if (frame) return;
         frame = requestAnimationFrame(() => {
           surface.classList.add("is-tracking");
-          surface.style.setProperty("--pointer-x", `${pointerX * 20}px`);
-          surface.style.setProperty("--pointer-y", `${pointerY * 16}px`);
+          surface.style.setProperty("--pointer-x", `${pointerX * 16}px`);
+          surface.style.setProperty("--pointer-y", `${pointerY * 12}px`);
           frame = 0;
         });
       },
@@ -334,7 +431,7 @@ if (pairDemo) {
     if (first === value && diagram.style.gridTemplateColumns) return;
     const second = 100 - first;
     value = first;
-    diagram.style.gridTemplateColumns = `minmax(0, ${first}fr) 10px minmax(0, ${second}fr)`;
+    diagram.style.gridTemplateColumns = `minmax(0, ${first}fr) 12px minmax(0, ${second}fr)`;
     handle.setAttribute("aria-valuenow", String(first));
     handle.setAttribute(
       "aria-valuetext",
@@ -447,5 +544,119 @@ if (monitors) {
       clearTimeout(timer);
       monitors.classList.remove("is-demonstrating");
     };
+  });
+}
+
+// B7 Scroll reveal sections: rise 32px and fade in once via IntersectionObserver.
+const revealSections = [...document.querySelectorAll(".reveal-section")];
+if (revealSections.length) {
+  if (reducedMotion.matches || typeof IntersectionObserver !== "function") {
+    revealSections.forEach((section) => section.classList.add("is-visible"));
+  } else {
+    const revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -32px 0px" },
+    );
+    revealSections.forEach((section) => revealObserver.observe(section));
+  }
+}
+
+// B11 Mandatory Tagline Reveal: words activate individually in reading order on scroll.
+const taglineEl = document.querySelector("[data-tagline-reveal]");
+if (taglineEl) {
+  const fullText = taglineEl.textContent.trim();
+  const tokens = fullText.split(/\s+/);
+  taglineEl.textContent = "";
+  const wordSpans = tokens.map((word, index) => {
+    const span = document.createElement("span");
+    span.className = "reveal-word";
+    span.textContent = word;
+    taglineEl.appendChild(span);
+    if (index < tokens.length - 1) {
+      taglineEl.appendChild(document.createTextNode(" "));
+    }
+    return span;
+  });
+
+  const revealAllWords = () => {
+    wordSpans.forEach((span) => span.classList.add("is-active"));
+  };
+
+  let taglineFrame = 0;
+  let listening = false;
+
+  const updateTaglineWords = () => {
+    taglineFrame = 0;
+    if (reducedMotion.matches) {
+      revealAllWords();
+      return;
+    }
+    const rect = taglineEl.getBoundingClientRect();
+    const startY = window.innerHeight * 0.84;
+    const endY = window.innerHeight * 0.36;
+    const progress = Math.max(
+      0,
+      Math.min(1, (startY - rect.top) / Math.max(1, startY - endY)),
+    );
+    const activeCount = Math.floor(progress * wordSpans.length);
+    wordSpans.forEach((span, index) => {
+      span.classList.toggle("is-active", index < activeCount);
+    });
+  };
+
+  const scheduleTaglineUpdate = () => {
+    if (!taglineFrame) taglineFrame = requestAnimationFrame(updateTaglineWords);
+  };
+
+  const attachScroll = () => {
+    if (listening || reducedMotion.matches) return;
+    listening = true;
+    window.addEventListener("scroll", scheduleTaglineUpdate, { passive: true });
+    window.addEventListener("resize", scheduleTaglineUpdate, { passive: true });
+    scheduleTaglineUpdate();
+  };
+
+  const detachScroll = () => {
+    if (!listening) return;
+    listening = false;
+    cancelAnimationFrame(taglineFrame);
+    taglineFrame = 0;
+    window.removeEventListener("scroll", scheduleTaglineUpdate);
+    window.removeEventListener("resize", scheduleTaglineUpdate);
+  };
+
+  if (reducedMotion.matches) {
+    revealAllWords();
+  } else if (typeof IntersectionObserver === "function") {
+    const taglineObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) attachScroll();
+          else {
+            updateTaglineWords();
+            detachScroll();
+          }
+        }
+      },
+      { rootMargin: "120px 0px 120px 0px", threshold: 0 },
+    );
+    taglineObserver.observe(taglineEl);
+  } else {
+    revealAllWords();
+  }
+
+  reducedMotion.addEventListener("change", () => {
+    if (reducedMotion.matches) {
+      detachScroll();
+      revealAllWords();
+    } else {
+      scheduleTaglineUpdate();
+    }
   });
 }

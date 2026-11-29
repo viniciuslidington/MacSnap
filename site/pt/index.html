@@ -4,12 +4,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f5f0" />
-    <title>MacSnap — Suas janelas, no lugar certo.</title>
-    <meta
-      name="description"
-      content="Um utilitário nativo em Swift para organizar janelas no macOS. Escolha layouts, encaixe pelas bordas e ajuste duas janelas juntas pelo divisor. Gratuito e de código aberto."
-    />
+    <meta name="theme-color" content="#fafafa" />
+    <title>MacSnap: Layouts de encaixe e divisor pareado para macOS</title>
+    <meta name="description" content="Um utilitário nativo em Swift, gratuito e de código aberto para organizar janelas no macOS. Seis layouts horizontais, cinco verticais e divisor pareado." />
     <link rel="canonical" href="https://viniciuslidington.github.io/MacSnap/pt/" />
     <link rel="alternate" hreflang="en" href="https://viniciuslidington.github.io/MacSnap/" />
     <link rel="alternate" hreflang="pt-BR" href="https://viniciuslidington.github.io/MacSnap/pt/" />
@@ -18,180 +15,261 @@
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:site_name" content="MacSnap" />
-    <meta
-      property="og:title"
-      content="MacSnap — Suas janelas, no lugar certo."
-    />
-    <meta
-      property="og:description"
-      content="Layouts de encaixe e redimensionamento pareado. Um pequeno utilitário nativo para o seu Mac, gratuito e de código aberto."
-    />
-    <meta
-      property="og:url"
-      content="https://viniciuslidington.github.io/MacSnap/pt/"
-    />
-    <meta
-      property="og:image"
-      content="https://viniciuslidington.github.io/MacSnap/assets/social-preview-pt.png"
-    />
+    <meta property="og:title" content="MacSnap: Layouts de encaixe e divisor pareado para macOS" />
+    <meta property="og:description" content="Layouts de encaixe e redimensionamento pareado para macOS. Utilitário nativo em Swift, gratuito e de código aberto sob licença MIT." />
+    <meta property="og:url" content="https://viniciuslidington.github.io/MacSnap/pt/" />
+    <meta property="og:image" content="https://viniciuslidington.github.io/MacSnap/assets/social-preview-pt.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content="MacSnap. Suas janelas, no lugar certo. Para macOS, Intel e Apple Silicon."
-    />
+    <meta property="og:image:alt" content="MacSnap para macOS: layouts de encaixe e redimensionamento pareado em Apple Silicon e Intel." />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta
-      name="twitter:title"
-      content="MacSnap — Suas janelas, no lugar certo."
-    />
-    <meta
-      name="twitter:description"
-      content="Organize o espaço de trabalho no macOS com um utilitário nativo, gratuito e de código aberto."
-    />
-    <meta
-      name="twitter:image"
-      content="https://viniciuslidington.github.io/MacSnap/assets/social-preview-pt.png"
-    />
+    <meta name="twitter:title" content="MacSnap: Layouts de encaixe e divisor pareado para macOS" />
+    <meta name="twitter:description" content="Organize janelas no macOS com seis layouts de encaixe, terços verticais e divisor pareado. Gratuito e de código aberto em Swift." />
+    <meta name="twitter:image" content="https://viniciuslidington.github.io/MacSnap/assets/social-preview-pt.png" />
     <link rel="icon" href="../assets/icon-128.png" type="image/png" />
     <link rel="apple-touch-icon" href="../assets/icon.png" />
     <link
       rel="preload"
-      href="../assets/fonts/newsreader-latin.woff2"
+      href="../assets/fonts/geist-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link
       rel="preload"
-      href="../assets/fonts/dm-sans-latin.woff2"
+      href="../assets/fonts/geist-mono-latin.woff2"
       as="font"
       type="font/woff2"
       crossorigin
     />
     <link rel="stylesheet" href="../styles.css" />
-    <script type="application/json" id="site-copy">{"copySuccess": "Comando copiado. Você pode conferir o script antes de executá-lo.", "copyFailure": "Não foi possível copiar. Selecione o comando e copie manualmente.", "copied": "Copiado", "showLayouts": "Mostrar layouts de encaixe", "hideLayouts": "Recolher layouts de encaixe", "layoutSelected": "{label}. Demonstração ilustrativa dos layouts.", "splitValue": "{first}% para o trabalho, {second}% para a referência"}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Por que construí o MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Depois de usar outros sistemas operacionais, senti falta de layouts rápidos no estilo Windows 11 e do divisor pareado no macOS. As opções disponíveis mantinham esses recursos em planos pagos, o que motivou criar uma alternativa nativa, gratuita e de código aberto em Swift."}}, {"@type": "Question", "name": "Qual a diferença para o encaixe nativo do macOS?", "acceptedAnswer": {"@type": "Answer", "text": "O macOS oferece metades, quadrantes e arranjos básicos. O MacSnap acrescenta uma barra superior acionada ao arrastar com seis modelos horizontais (incluindo terços e divisões 2/3), terços verticais dedicados de topo, meio e base para telas em pé e um divisor interativo que ajusta duas janelas juntas."}}, {"@type": "Question", "name": "Quais Macs e versões do macOS são compatíveis?", "acceptedAnswer": {"@type": "Answer", "text": "O pacote universal roda nativamente em Macs Apple Silicon e Intel com macOS 13 (Ventura) ou superior. O encaixe pode variar conforme os limites de janela de cada aplicativo."}}, {"@type": "Question", "name": "O MacSnap é gratuito e respeita a privacidade?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O MacSnap é totalmente gratuito, não coleta telemetria nem métricas de uso e não faz rastreamento em segundo plano. Todo o código é aberto sob a licença MIT."}}, {"@type": "Question", "name": "Por que ele pede permissão de Acessibilidade?", "acceptedAnswer": {"@type": "Answer", "text": "O macOS exige a permissão de Acessibilidade para que o MacSnap consulte dimensões, mova e redimensione janelas de outros aplicativos. Você pode ativar ou revogar esse acesso a qualquer momento nos Ajustes do Sistema."}}, {"@type": "Question", "name": "Como faço para atualizar o MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Baixe a release mais recente, encerre o MacSnap pela barra de menus e substitua o app em Aplicativos pela nova cópia. Os botões de download desta página sempre apontam para a versão pública mais recente."}}, {"@type": "Question", "name": "E se uma janela não couber em um layout?", "acceptedAnswer": {"@type": "Answer", "text": "Alguns aplicativos impõem larguras ou alturas mínimas ou restringem o redimensionamento externo. Se algo não funcionar como esperado, abra uma issue no GitHub informando a versão do macOS, o aplicativo envolvido e os passos para reproduzir, sem dados pessoais."}}, {"@type": "Question", "name": "Como desinstalar o MacSnap de forma limpa?", "acceptedAnswer": {"@type": "Answer", "text": "Encerre o MacSnap, mova o MacSnap.app da pasta Aplicativos para o Lixo e remova a permissão em Acessibilidade e Itens de Início nos Ajustes do Sistema. Versões empacotadas mais recentes também incluem a opção de desinstalação direta na barra de menus."}}]}</script>
+    <script type="application/json" id="site-copy">{"copySuccess": "Comando copiado. Você pode ler o script no GitHub antes de executar.", "copyFailure": "Não foi possível copiar o comando. Selecione o texto e copie manualmente.", "copied": "Copiado", "showLayouts": "Mostrar layouts de encaixe", "hideLayouts": "Recolher layouts de encaixe", "layoutSelected": "{label}. Demonstração ilustrativa dos layouts.", "splitValue": "{first}% para o editor, {second}% para docs"}</script>
     <script src="../script.js" defer></script>
   </head>
   <body>
-    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
-    <header class="site-header wrap">
-      <a class="brand" href="#inicio" aria-label="MacSnap, início"
-        ><img src="../assets/icon-128.png" width="40" height="40" alt="" /><span
-          >MacSnap<span class="brand-period">.</span></span></a>
-      <nav class="primary-nav" aria-label="Navegação principal">
-        <a href="#como-funciona">Como funciona</a>
-        <a href="#instalar">Instalar</a>
-        <a
-          class="nav-github"
-          href="https://github.com/viniciuslidington/MacSnap"
-          >GitHub <span aria-hidden="true">↗</span></a>
-      </nav>
-      <div class="language-switch" role="group" aria-label="Idioma">
-        <a href="../" lang="en" hreflang="en" aria-label="English"  data-language-link>EN</a>
-        <span aria-hidden="true">/</span>
-        <a href="./" lang="pt-BR" hreflang="pt-BR" aria-label="Português" aria-current="page" data-language-link>PT</a>
+    <a class="skip-link button-sm" href="#conteudo">Pular para o conteúdo</a>
+
+    <header class="site-header-wrap">
+      <div class="site-header">
+        <a class="brand title-2" href="#inicio" aria-label="MacSnap, início">
+          <img src="../assets/icon-128.png" width="28" height="28" alt="" />
+          <span>MacSnap</span>
+        </a>
+
+        <nav class="primary-nav" aria-label="Navegação principal">
+          <a class="title-4" href="#beneficios">Benefícios</a>
+          <a class="title-4" href="#como-funciona">Como funciona</a>
+          <a class="title-4" href="#instalar">Instalar</a>
+          <a class="title-4" href="#duvidas">Dúvidas</a>
+          <a class="title-4 nav-external" href="https://github.com/viniciuslidington/MacSnap">
+            <span>GitHub</span>
+            <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+        </nav>
+
+        <div class="header-controls">
+          <div class="language-switch caption-4" role="group" aria-label="Idioma">
+            <a href="../" lang="en" hreflang="en" aria-label="English"  data-language-link>EN</a>
+            <span class="lang-sep" aria-hidden="true">/</span>
+            <a href="./" lang="pt-BR" hreflang="pt-BR" aria-label="Português" aria-current="page" data-language-link>PT</a>
+          </div>
+
+          <a
+            class="button button-sm header-download"
+            aria-label="Baixar para macOS"
+            href="#instalar" data-install-link
+          >
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span class="header-download-label">Baixar</span>
+          </a>
+
+          <button
+            class="menu-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+            aria-label="Abrir menu de navegação"
+            data-menu-toggle
+            data-open-label="Abrir menu de navegação"
+            data-close-label="Fechar menu de navegação"
+          >
+            <span class="menu-line menu-line-top" aria-hidden="true"></span>
+            <span class="menu-line menu-line-bottom" aria-hidden="true"></span>
+          </button>
+        </div>
       </div>
-      <a
-        class="button button-small header-download" aria-label="Baixar para macOS"
-        href="#instalar" data-install-link
-        ><span class="header-download-label">Baixar</span> <span class="desktop-label">para macOS</span><svg aria-hidden="true" viewBox="0 0 20 20">
-          <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a>
     </header>
+
+    <div class="mobile-menu" id="mobile-menu" data-mobile-menu aria-hidden="true" hidden>
+      <div class="mobile-menu-inner">
+        <nav class="mobile-nav" aria-label="Navegação principal">
+          <a class="heading-4 mobile-nav-item" href="#beneficios" data-mobile-link>Benefícios</a>
+          <a class="heading-4 mobile-nav-item" href="#como-funciona" data-mobile-link>Como funciona</a>
+          <a class="heading-4 mobile-nav-item" href="#instalar" data-mobile-link>Instalar</a>
+          <a class="heading-4 mobile-nav-item" href="#duvidas" data-mobile-link>Dúvidas</a>
+          <a class="heading-4 mobile-nav-item" href="https://github.com/viniciuslidington/MacSnap" data-mobile-link>
+            <span>GitHub</span>
+            <svg class="icon-md" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+            </svg>
+          </a>
+        </nav>
+        <div class="mobile-menu-footer mobile-nav-item">
+          <a class="button button-md mobile-cta" href="#instalar" data-mobile-link>
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Baixar para macOS</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
     <main id="conteudo">
       <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow">
-            <span class="status-dot" aria-hidden="true"></span> UM PEQUENO UTILITÁRIO PARA MACOS
+          <p class="eyebrow-badge caption-4">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span>Utilitário nativo em Swift para macOS 13 ou superior</span>
           </p>
-          <h1 id="hero-title">Suas janelas,<br />no <em>lugar certo.</em></h1>
-          <p class="hero-description">
-            Um espaço de trabalho que faz sentido. Escolha um layout, encaixe suas janelas e ajuste duas de uma vez com um simples divisor.
+          <h1 id="hero-title" class="heading-1 hero-heading">
+            Encaixe janelas no lugar.<br />Ajuste pares juntos.
+          </h1>
+          <p class="body-3 hero-subheadline">
+            Um utilitário nativo em Swift e gratuito para macOS. Escolha entre seis layouts horizontais ou cinco verticais, encaixe nas bordas e equilibre duas janelas em um divisor.
           </p>
           <div class="hero-actions">
-            <a
-              class="button"
-              href="#instalar" data-install-link
-              >Baixar para macOS<svg aria-hidden="true" viewBox="0 0 20 20">
-                <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a><a class="text-link" href="#como-funciona"
-              >Conheça o app <span aria-hidden="true">↓</span></a>
+            <a class="button button-md" href="#instalar" data-install-link>
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+              </svg>
+              <span>Baixar para macOS</span>
+            </a>
           </div>
-          <p class="compatibility">
-            macOS 13+ <span aria-hidden="true">/</span> Intel e Apple Silicon
-          </p>
-          <p class="hero-note">Gratuito. Código aberto. Feito em Swift.</p>
+          <ul class="hero-proof caption-2" aria-label="Utilitário nativo em Swift para macOS 13 ou superior">
+            <li>macOS 13+</li>
+            <li>Apple Silicon e Intel</li>
+            <li>Gratuito sob licença MIT</li>
+            <li>100% Swift</li>
+          </ul>
         </div>
+
         <figure class="hero-product" aria-labelledby="hero-caption">
-          <div class="workspace-art" aria-hidden="true">
-            <div class="workspace-top">
-              <span class="window-dots"><i></i><i></i><i></i></span><span>Um lugar para cada ideia.</span><span class="workspace-time">9:41</span>
-            </div>
-            <div class="workspace-windows">
-              <div class="paper-window">
-                <div class="paper-bar">Notas</div>
-                <div class="paper-inner">
-                  <span class="paper-eyebrow">IDEIAS PARA HOJE</span><span class="paper-heading"
-                    >Menos ajustes.<br />Mais espaço.</span><span class="paper-line"></span><span class="paper-line short"></span><span class="paper-line"></span><span class="paper-line medium"></span>
-                  <div class="paper-box"></div>
+          <div class="hero-stage">
+            <div class="workspace-art" aria-hidden="true">
+              <div class="workspace-top">
+                <span class="window-dots"><i></i><i></i><i></i></span>
+                <span class="caption-5">Área de trabalho</span>
+                <span class="workspace-time mono caption-5">9:41</span>
+              </div>
+              <div class="workspace-windows">
+                <div class="paper-window">
+                  <div class="paper-bar caption-5">Notas</div>
+                  <div class="paper-inner">
+                    <span class="caption-5 paper-eyebrow">Rascunho ativo</span>
+                    <span class="heading-5 paper-heading">Menos ajustes.<br />Mais foco.</span>
+                    <span class="paper-line"></span>
+                    <span class="paper-line short"></span>
+                    <span class="paper-line medium"></span>
+                    <div class="paper-box"></div>
+                  </div>
+                </div>
+                <div class="empty-window">
+                  <div class="paper-bar caption-5">Referência</div>
+                  <div class="empty-lines">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
                 </div>
               </div>
-              <div class="empty-window">
-                <div class="paper-bar">Seu próximo projeto</div>
-                <div class="empty-lines">
-                  <span></span><span></span><span></span><span></span>
-                </div>
-              </div>
+              <span class="seam-mark"></span>
             </div>
-            <span class="seam-mark"></span>
+
+            <div class="native-menu">
+              <img
+                src="../assets/menu-native.png"
+                width="620"
+                height="874"
+                alt="Controles nativos do MacSnap na barra de menus com Quick Snap, barra de layouts, encaixe nas bordas, divisor pareado e o controle Hold Option to Snap Earlier."
+                fetchpriority="high"
+              />
+            </div>
           </div>
-          <div class="native-menu">
-            <img
-              src="../assets/menu-native.png?v=1.0.11-build.12"
-              width="620"
-              height="874"
-              alt="Controles nativos do MacSnap: Quick Snap, barra de layouts, encaixe nas bordas, divisor pareado e o switch Hold Option to Snap Earlier."
-              fetchpriority="high"
-            />
-          </div>
-          <span class="product-annotation" aria-hidden="true"
-            >À mão, na<br /><em>barra de menus.</em><svg viewBox="0 0 80 36">
-              <path d="M4 30c29 0 51-8 64-23m-13 1 15-3-1 14" /></svg></span>
-          <figcaption id="hero-caption">
-            Interface nativa do MacSnap em uma composição ilustrativa.
+          <figcaption id="hero-caption" class="caption-4">
+            Render nativo do menu em AppKit junto de uma área de trabalho ilustrativa.
           </figcaption>
         </figure>
       </section>
 
-      <div class="intro-strip wrap">
-        <p>Um jeito mais simples de dividir a tela.</p>
-        <div>
-          <span>100% Swift</span><span>Nativo do macOS</span><a
-            href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-            >Licença MIT <span aria-hidden="true">↗</span></a>
+      <section class="benefits-section wrap section-space reveal-section" id="beneficios" aria-labelledby="benefits-title">
+        <div class="section-header">
+          <p class="eyebrow caption-3">Por que usar o MacSnap</p>
+          <h2 id="benefits-title" class="heading-3">Feito para layouts rápidos e previsíveis</h2>
+          <p class="body-3 section-lead">Organize aplicativos lado a lado ou pilhas verticais em um único movimento, sem planos pagos ou peso em segundo plano.</p>
         </div>
-      </div>
 
-      <section
-        class="layouts-section wrap section-space"
-        id="como-funciona"
-        aria-labelledby="layouts-title"
-      >
-        <div class="section-heading">
-          <p class="eyebrow">
-            01 <span aria-hidden="true">/</span> CADA JANELA NO SEU ESPAÇO
-          </p>
-          <div class="heading-row">
-            <h2 id="layouts-title">
-              Uma tela.<br /><em>Muitas possibilidades.</em>
-            </h2>
-            <p>
-              Arraste uma janela para revelar a barra de layouts. Escolha uma posição e deixe o MacSnap cuidar do encaixe.
-            </p>
-          </div>
+        <div class="benefits-grid">
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V96H40V56ZM40,112H96v88H40Zm176,88H112V112H216v88Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">Seis layouts horizontais sob demanda</h3>
+            <p class="body-6">Arraste qualquer janela até o topo da tela para escolher metades, terços, divisões assimétricas, quadrantes ou tela cheia.</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M128,32a8,8,0,0,0-8,8V216a8,8,0,0,0,16,0V40A8,8,0,0,0,128,32ZM88,64H48A16,16,0,0,0,32,80v96a16,16,0,0,0,16,16H88a16,16,0,0,0,16-16V80A16,16,0,0,0,88,64Zm0,112H48V80H88ZM208,64H168a16,16,0,0,0-16,16v96a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V80A16,16,0,0,0,208,64Zm0,112H168V80h40Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">Duas janelas, um único divisor</h3>
+            <p class="body-6">Mova a linha entre janelas pareadas e ambas mudam de tamanho juntas, mantendo sua tela equilibrada sem ajustes manuais.</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M208,136H48a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V152A16,16,0,0,0,208,136Zm0,56H48V152H208v40Zm0-144H48A16,16,0,0,0,32,64v40a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V64A16,16,0,0,0,208,48Zm0,56H48V64H208v40Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">Terços verticais em telas em pé</h3>
+            <p class="body-6">Vá além das metades e quadrantes nativos com posições dedicadas de topo, meio e base para monitores verticais.</p>
+          </article>
+
+          <article class="benefit-card">
+            <span class="benefit-icon" aria-hidden="true">
+              <svg class="icon-md" viewBox="0 0 256 256">
+                <path d="M208,40H48A16,16,0,0,0,32,56v58.78c0,89.61,75.82,119.34,91,124.39a15.53,15.53,0,0,0,10,0c15.2-5.05,91-34.78,91-124.39V56A16,16,0,0,0,208,40Zm0,74.79c0,78.42-66.35,104.62-80,109.18-13.53-4.51-80-30.69-80-109.18V56H208ZM82.34,141.66a8,8,0,0,1,11.32-11.32L112,148.68l50.34-50.34a8,8,0,0,1,11.32,11.32l-56,56a8,8,0,0,1-11.32,0Z" fill="currentColor" stroke="none" />
+              </svg>
+            </span>
+            <h3 class="title-2">Swift nativo, privado por escolha</h3>
+            <p class="body-6">Fica discreto na barra de menus, sem telemetria, sem cadastro e com código aberto auditável sob licença MIT.</p>
+          </article>
         </div>
+      </section>
+
+      <section class="layouts-section wrap section-space reveal-section" id="como-funciona" aria-labelledby="layouts-title">
+        <div class="section-header-split">
+          <div>
+            <p class="eyebrow caption-3">01 / Barra superior de layouts</p>
+            <h2 id="layouts-title" class="heading-3">Uma tela, seis arranjos exatos</h2>
+          </div>
+          <p class="body-3 section-lead">Arraste uma janela até a borda superior para revelar a barra translúcida. Passe o cursor para expandir e solte na posição desejada.</p>
+        </div>
+
         <figure class="layouts-capture">
-          <div class="layout-label">
-            <span class="small-cross" aria-hidden="true">+</span><span>A BARRA APARECE QUANDO VOCÊ PRECISA</span>
+          <div class="layout-label caption-4">
+            <span>Demonstração interativa dos layouts</span>
           </div>
           <div class="layout-stage" data-layout-demo>
             <div class="layout-backdrop" aria-hidden="true">
@@ -209,178 +287,86 @@
                 <rect x="0.5" y="0.5" width="10" height="11" rx="2" />
                 <rect x="13.5" y="0.5" width="10" height="11" rx="2" />
               </svg>
-              <span aria-hidden="true"
-                ><svg viewBox="0 0 9 6"><path d="m1 1 3.5 4L8 1" /></svg></span>
+              <span aria-hidden="true">
+                <svg viewBox="0 0 256 256">
+                  <path d="M213.66,101.66l-80,80a8,8,0,0,1-11.32,0l-80-80A8,8,0,0,1,53.66,90.34L128,164.69l74.34-74.35a8,8,0,0,1,11.32,11.32Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
             </button>
             <div class="layout-panel" id="layout-panel">
-              <div
-                class="layout-playground"
-                role="group"
-                aria-label="Experimente os espaços dos layouts"
-              >
+              <div class="layout-playground" role="group" aria-label="Explore as posições dos layouts">
                 <div class="layout-template" role="group" aria-label="Metades">
-                  <button
-                    type="button"
-                    aria-label="Metade esquerda"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Metade direita"
-                    aria-pressed="false"
-                  ></button>
+                  <button type="button" aria-label="Metade esquerda" aria-pressed="false"></button>
+                  <button type="button" aria-label="Metade direita" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-thirds"
-                  role="group"
-                  aria-label="Terços"
-                >
-                  <button
-                    type="button"
-                    aria-label="Terço esquerdo"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Terço central"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Terço direito"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-thirds" role="group" aria-label="Terços">
+                  <button type="button" aria-label="Terço esquerdo" aria-pressed="false"></button>
+                  <button type="button" aria-label="Terço central" aria-pressed="false"></button>
+                  <button type="button" aria-label="Terço direito" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-wide-left"
-                  role="group"
-                  aria-label="Dois terços à esquerda"
-                >
-                  <button
-                    type="button"
-                    aria-label="Dois terços à esquerda"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Um terço à direita"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-wide-left" role="group" aria-label="Dois terços à esquerda">
+                  <button type="button" aria-label="Dois terços à esquerda" aria-pressed="false"></button>
+                  <button type="button" aria-label="Um terço à direita" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-wide-right"
-                  role="group"
-                  aria-label="Dois terços à direita"
-                >
-                  <button
-                    type="button"
-                    aria-label="Um terço à esquerda"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Dois terços à direita"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-wide-right" role="group" aria-label="Dois terços à direita">
+                  <button type="button" aria-label="Um terço à esquerda" aria-pressed="false"></button>
+                  <button type="button" aria-label="Dois terços à direita" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-quarters"
-                  role="group"
-                  aria-label="Quadrantes"
-                >
-                  <button
-                    type="button"
-                    aria-label="Quadrante superior esquerdo"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Quadrante superior direito"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Quadrante inferior esquerdo"
-                    aria-pressed="false"
-                  ></button>
-                  <button
-                    type="button"
-                    aria-label="Quadrante inferior direito"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-quarters" role="group" aria-label="Quadrantes">
+                  <button type="button" aria-label="Quadrante superior esquerdo" aria-pressed="false"></button>
+                  <button type="button" aria-label="Quadrante superior direito" aria-pressed="false"></button>
+                  <button type="button" aria-label="Quadrante inferior esquerdo" aria-pressed="false"></button>
+                  <button type="button" aria-label="Quadrante inferior direito" aria-pressed="false"></button>
                 </div>
-                <div
-                  class="layout-template template-max"
-                  role="group"
-                  aria-label="Maximizar"
-                >
-                  <button
-                    type="button"
-                    aria-label="Janela maximizada"
-                    aria-pressed="false"
-                  ></button>
+                <div class="layout-template template-max" role="group" aria-label="Maximizar">
+                  <button type="button" aria-label="Janela maximizada" aria-pressed="false"></button>
                 </div>
               </div>
             </div>
           </div>
-          <figcaption data-layout-caption aria-live="polite">
-            Passe o mouse ou toque para explorar. Demonstração ilustrativa dos layouts.
+          <figcaption class="caption-2" data-layout-caption aria-live="polite">
+            Passe o mouse ou toque em uma área para explorar. Demonstração ilustrativa.
           </figcaption>
         </figure>
+
         <ul class="layout-types" aria-label="Exemplos de layouts">
           <li>
-            <span class="mini-layout halves" aria-hidden="true"
-              ><i></i><i></i></span><span>Metades</span>
+            <span class="mini-layout halves" aria-hidden="true"><i></i><i></i></span>
+            <span class="title-4">Metades</span>
           </li>
           <li>
-            <span class="mini-layout thirds" aria-hidden="true"
-              ><i></i><i></i><i></i></span><span>Terços</span>
+            <span class="mini-layout thirds" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="title-4">Terços</span>
           </li>
           <li>
-            <span class="mini-layout asymmetric" aria-hidden="true"
-              ><i></i><i></i></span><span>Do seu jeito</span>
+            <span class="mini-layout asymmetric" aria-hidden="true"><i></i><i></i></span>
+            <span class="title-4">Assimétrico</span>
           </li>
           <li>
-            <span class="mini-layout quarters" aria-hidden="true"
-              ><i></i><i></i><i></i><i></i></span><span>Quadrantes</span>
+            <span class="mini-layout quarters" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span class="title-4">Quadrantes</span>
           </li>
         </ul>
-        <p class="section-footnote">
-          Prefere ir direto? Arraste para as bordas ou use Left, Right, Max e Center no menu.
-        </p>
+        <p class="body-6 section-footnote">Prefere bordas ou cliques diretos? Arraste para qualquer borda ou canto da tela, ou use Left, Right, Max e Center na barra de menus.</p>
       </section>
 
-      <section
-        class="paired-section section-space"
-        aria-labelledby="paired-title"
-      >
+      <section class="paired-section section-space reveal-section" aria-labelledby="paired-title">
         <div class="wrap paired-grid">
           <div class="paired-copy">
-            <p class="eyebrow">
-              02 <span aria-hidden="true">/</span> DOIS ESPAÇOS, UMA DIVISÃO
-            </p>
-            <h2 id="paired-title">
-              Ajuste uma.<br /><em>A outra acompanha.</em>
-            </h2>
-            <p>
-              Quando duas janelas formam um par, o divisor permite mudar a proporção entre elas. Arraste para visualizar. Solte para aplicar o novo tamanho.
-            </p>
-            <p class="quiet">Mais espaço para o que você está fazendo agora.</p>
+            <p class="eyebrow caption-3">02 / Divisor pareado</p>
+            <h2 id="paired-title" class="heading-3">Ajuste uma janela. A outra acompanha.</h2>
+            <p class="body-3">Quando duas janelas estão lado a lado ou empilhadas, um divisor sutil aparece ao aproximar o cursor. Arraste para ajustar a proporção e solte para aplicar nas duas de uma vez.</p>
+            <p class="body-5 paired-detail">Travamento magnético suave em 50/50, 33/67 e 67/33.</p>
           </div>
           <figure class="pair-figure" data-pair-demo>
-            <div
-              class="pair-diagram"
-              role="group"
-              aria-label="Demonstração de divisão entre duas janelas"
-            >
+            <div class="pair-diagram" role="group" aria-label="Ilustração interativa de duas janelas dividindo uma tela">
               <div class="pair-first">
-                <span class="diagram-title">Seu trabalho</span>
-                <div class="diagram-heading">Espaço<br />para criar.</div>
+                <span class="caption-4 diagram-title">Editor</span>
+                <div class="heading-5 diagram-heading">Espaço para criar.</div>
                 <div class="diagram-lines"><i></i><i></i><i></i></div>
               </div>
               <div class="pair-divider">
-                <span data-static-divider aria-hidden="true"
-                  ><i></i><i></i></span>
+                <span data-static-divider aria-hidden="true"><i></i><i></i></span>
                 <button
                   class="pair-handle"
                   data-pair-handle
@@ -398,29 +384,20 @@
                 </button>
               </div>
               <div class="pair-second">
-                <span class="diagram-title">Sua referência</span>
+                <span class="caption-4 diagram-title">Docs</span>
                 <div class="reference-sheet"><i></i><i></i><i></i><i></i></div>
               </div>
-              <span class="ratio-caption" data-pair-ratio aria-hidden="true"
-                >2/3 <span aria-hidden="true">↔</span> 1/3</span>
             </div>
-            <p class="pair-hint" id="pair-demo-hint" hidden>
-              Arraste o divisor ou use as setas do teclado.
-            </p>
-            <figcaption id="pair-demo-caption">
-              Demonstração ilustrativa. No aplicativo, arraste o divisor entre as janelas.
-            </figcaption>
+            <div class="pair-meta">
+              <span class="ratio-caption mono caption-3" data-pair-ratio aria-hidden="true">65% ↔ 35%</span>
+              <p class="pair-hint caption-2" id="pair-demo-hint" hidden>Arraste o divisor ou use as setas do teclado.</p>
+              <figcaption id="pair-demo-caption" class="caption-4">Demonstração ilustrativa. No aplicativo, passe o cursor na linha entre janelas pareadas para redimensionar juntas.</figcaption>
+            </div>
           </figure>
         </div>
       </section>
 
-      <section
-        class="screens-section wrap section-space"
-        aria-labelledby="screens-title"
-      >
-        <p class="eyebrow">
-          03 <span aria-hidden="true">/</span> O SEU ESPAÇO DE TRABALHO
-        </p>
+      <section class="screens-section wrap section-space reveal-section" aria-labelledby="screens-title">
         <div class="screens-grid">
           <div class="screen-drawing" aria-hidden="true">
             <div class="landscape-screen">
@@ -429,259 +406,336 @@
             <div class="portrait-screen">
               <div><i></i><i></i><i></i></div>
             </div>
-            <span class="screen-ground"></span>
           </div>
-          <div>
-            <h2 id="screens-title">
-              Na vertical.<br /><em>Uma acima da outra.</em>
-            </h2>
-            <p>
-              O macOS já oferece encaixes em metades e quadrantes. Para aproveitar a altura de um monitor vertical, o MacSnap também oferece terços: topo, meio e base.
-            </p>
-            <p>
-              Editor no topo, navegador no meio, referência na base. Escolha a posição de cada janela e mantenha as três visíveis, uma acima da outra.
-            </p>
-            <p class="quiet">
-              Alguns aplicativos têm tamanhos mínimos de janela que podem limitar certos encaixes.
-            </p>
+          <div class="screens-copy">
+            <p class="eyebrow caption-3">03 / Suporte a múltiplos monitores</p>
+            <h2 id="screens-title" class="heading-3">Telas verticais com espaço para três</h2>
+            <p class="body-3">O macOS já oferece encaixes em metades e quadrantes. Para aproveitar toda a altura de um monitor vertical, o MacSnap adiciona terços explícitos: topo, meio e base.</p>
+            <p class="body-3">Deixe o editor no topo, o navegador no meio e as notas na base. Cada monitor conectado mantém seus layouts e pares de forma independente.</p>
+            <p class="caption-2 screens-caveat">Alguns aplicativos definem tamanhos mínimos de janela que podem limitar certos encaixes.</p>
           </div>
         </div>
       </section>
 
-      <section
-        class="install-section section-space"
-        id="instalar"
-        aria-labelledby="install-title"
-      >
+      <section class="tagline-section wrap" id="manifesto" aria-label="Pare de ajustar cantos de janela toda manhã. Encaixe uma vez, equilibre a divisão e mantenha o foco no trabalho.">
+        <p class="heading-2 tagline-reveal" data-tagline-reveal>Pare de ajustar cantos de janela toda manhã. Encaixe uma vez, equilibre a divisão e mantenha o foco no trabalho.</p>
+      </section>
+
+      <section class="install-section section-space reveal-section" id="instalar" aria-labelledby="install-title">
         <div class="wrap">
-          <div class="heading-row">
+          <div class="section-header-split install-header">
             <div>
-              <p class="eyebrow">PRONTO PARA EXPERIMENTAR?</p>
-              <h2 id="install-title">
-                Instale o MacSnap.<br /><em>Saiba o que esperar.</em>
-              </h2>
+              <p class="eyebrow caption-3">Como instalar</p>
+              <h2 id="install-title" class="heading-3">Instale o MacSnap. Saiba o que esperar.</h2>
+              <p class="body-3 section-lead">Escolha o download direto ou o Terminal. Os dois caminhos instalam o mesmo app universal e precisam da sua permissão para organizar janelas.</p>
             </div>
-            <a
-              class="button"
-              href="https://github.com/viniciuslidington/MacSnap/releases/latest/download/MacSnap.app.zip" data-release-download
-              >Baixar ZIP<svg aria-hidden="true" viewBox="0 0 20 20">
-                <path d="M10 3v10m-4-4 4 4 4-4M4 14v3h12v-3" /></svg></a>
+            <a class="button button-md" href="https://github.com/viniciuslidington/MacSnap/releases/latest/download/MacSnap.app.zip" data-release-download>
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+              </svg>
+              <span>Baixar ZIP</span>
+            </a>
           </div>
-          <p class="install-intro">Escolha o download ou o Terminal. Os dois caminhos instalam o mesmo app e precisam da sua permissão para organizar janelas.</p>
-          <p class="install-route-label">01 / DOWNLOAD — RECOMENDADO</p>
+
+          <p class="install-route-label caption-3">01 / Download direto (recomendado)</p>
+
           <ol class="install-steps">
-            <li>
-              <span class="step-number">01</span>
-              <h3>Baixe e extraia.</h3>
-              <p>
-                Baixe o ZIP da release e extraia o MacSnap.app.
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">01</span>
+              <h3 class="title-2">Baixe e extraia</h3>
+              <p class="body-6">Baixe o ZIP universal da release e extraia o MacSnap.app.</p>
             </li>
-            <li>
-              <span class="step-number">02</span>
-              <h3>Leve para Aplicativos.</h3>
-              <p>
-                Mova o app para a pasta Aplicativos e abra o MacSnap. Ele fica na barra de menus.
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">02</span>
+              <h3 class="title-2">Mova para Aplicativos</h3>
+              <p class="body-6">Arraste o MacSnap.app para a pasta Aplicativos e abra o app. O ícone aparece na barra de menus.</p>
             </li>
-            <li>
-              <span class="step-number">03</span>
-              <h3>Confira o aviso do macOS.</h3>
-              <p>Se o macOS disser que não pode verificar o MacSnap, clique em Concluído (Done). Em Ajustes do Sistema → Privacidade e Segurança, role até Segurança, escolha Abrir Mesmo Assim para o MacSnap e confirme em Abrir. Faça isso apenas se confiar na origem do download.</p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">03</span>
+              <h3 class="title-2">Confira o aviso do macOS</h3>
+              <p class="body-6">Se o macOS disser que não pode verificar o MacSnap, clique em Concluído (Done). Em Ajustes do Sistema → Privacidade e Segurança, role até Segurança, escolha Abrir Mesmo Assim para o MacSnap e confirme em Abrir apenas se confiar na origem do download.</p>
             </li>
-            <li>
-              <span class="step-number">04</span>
-              <h3>Permita Acessibilidade.</h3>
-              <p>
-                Em Ajustes do Sistema → Privacidade e Segurança → Acessibilidade, ative o MacSnap para mover e redimensionar janelas. Essa permissão é separada e necessária nos dois métodos de instalação.
-              </p>
+            <li class="step-card">
+              <span class="step-number mono caption-3">04</span>
+              <h3 class="title-2">Permita o acesso de Acessibilidade</h3>
+              <p class="body-6">Abra Ajustes do Sistema → Privacidade e Segurança → Acessibilidade e ative o MacSnap para mover e redimensionar janelas. Essa permissão é necessária nos dois métodos de instalação.</p>
             </li>
           </ol>
+
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
-            <h3 id="native-tiling-title">Deixe o encaixe de janelas com o MacSnap.</h3>
-            <p>No macOS Sequoia 15 ou posterior, desative os gestos nativos de mosaico antes de usar o MacSnap. Abra Ajustes do Sistema → Mesa e Dock → Janelas e desative:</p>
-            <ul>
-              <li>Arrastar janelas para a borda esquerda ou direita da tela para organizá-las em mosaico.</li>
-              <li>Arrastar janelas para a barra de menus para preencher a tela.</li>
-              <li>Manter a tecla Option pressionada ao arrastar janelas para organizá-las em mosaico.</li>
-            </ul>
+            <div class="native-tiling-copy">
+              <h3 id="native-tiling-title" class="title-2">Deixe o encaixe de janelas com o MacSnap</h3>
+              <p class="body-6">No macOS Sequoia 15 ou posterior, desative os gestos nativos de mosaico antes de usar o MacSnap. Abra Ajustes do Sistema → Mesa e Dock → Janelas e desative:</p>
+              <ul class="native-tiling-list body-6">
+                <li>Arrastar janelas para a borda esquerda ou direita da tela para organizar em mosaico.</li>
+                <li>Arrastar janelas para a barra de menus para preencher a tela.</li>
+                <li>Manter a tecla Option pressionada ao arrastar janelas para organizar em mosaico.</li>
+              </ul>
+              <p class="body-6">
+                Assim, o macOS e o MacSnap não respondem ao mesmo arraste. Se esses ajustes não existirem na sua versão do macOS, pule esta etapa. Faça essa configuração nos dois métodos de instalação.
+                <a href="https://support.apple.com/pt-br/guide/mac-help/mchl118087b0/mac">Guia de mosaico de janelas da Apple</a>
+              </p>
+            </div>
             <figure class="native-tiling-example">
-              <img src="../assets/macos-window-tiling-settings.png" width="472" height="158"
-                   loading="lazy" alt="Ajustes de mosaico de janelas do macOS em inglês, com as opções de bordas, barra de menus, arraste com Option e margens desativadas." />
-              <figcaption>Referência visual: desative as três primeiras opções descritas acima. Os nomes podem variar conforme a versão do macOS.</figcaption>
+              <img
+                src="../assets/macos-window-tiling-settings.png"
+                width="472"
+                height="158"
+                loading="lazy"
+                alt="Ajustes de mosaico de janelas do macOS em inglês, com as opções de bordas, barra de menus, arraste com Option e margens desativadas."
+              />
+              <figcaption class="caption-4">Referência visual: desative as três primeiras opções descritas acima. Os nomes podem variar conforme a versão do macOS.</figcaption>
             </figure>
-            <p>Assim, o macOS e o MacSnap não respondem ao mesmo arraste. Os nomes variam conforme a versão do macOS; se esses ajustes não existirem em uma versão anterior, pule esta etapa. Faça essa configuração nos dois métodos de instalação. <a href="https://support.apple.com/pt-br/guide/mac-help/mchl118087b0/mac">Guia de mosaico de janelas da Apple</a></p>
           </aside>
+
           <aside class="installation-note" aria-labelledby="install-note-title">
             <figure class="gatekeeper-example">
-              <img src="../assets/macos-open-warning.png" width="300" height="313"
-                   loading="lazy" alt="Aviso do macOS: a Apple não pôde verificar se MacSnap.app está livre de malware. Botões: Mover para o Lixo e Concluído." />
-              <figcaption>Exemplo do aviso na primeira abertura. O texto varia conforme a versão do macOS.</figcaption>
+              <img
+                src="../assets/macos-open-warning.png"
+                width="300"
+                height="313"
+                loading="lazy"
+                alt="Aviso do macOS: a Apple não pôde verificar se MacSnap.app está livre de malware. Botões: Mover para o Lixo e Concluído."
+              />
+              <figcaption class="caption-4">Exemplo do aviso na primeira abertura. O texto varia conforme a versão do macOS.</figcaption>
             </figure>
             <div class="installation-explanation">
-              <h3 id="install-note-title">Por que o macOS mostra esse aviso?</h3>
-              <p>O MacSnap usa assinatura ad hoc, sem certificado Developer ID ou notarização da Apple. Esse aviso significa que a Apple não conseguiu verificar o app; ele não indica, por si só, que um malware foi detectado.</p>
-              <p>A assinatura padrão do Apple Developer Program custa US$ 99 por ano, com preços regionais. Este projeto independente mantém, por enquanto, a distribuição sem essa assinatura. O MacSnap continua gratuito e open source. <a href="https://developer.apple.com/programs/enroll/">Veja os detalhes do programa da Apple</a>.</p>
-              <p>Open source significa que você pode consultar o código, não que ele foi revisado pela Apple ou que tem segurança garantida. Confira a origem da release antes de autorizar o app. <a href="https://github.com/viniciuslidington/MacSnap">Consultar o código-fonte</a> ·
-                <a href="https://support.apple.com/pt-br/102445">orientação oficial da Apple</a></p>
+              <h3 id="install-note-title" class="title-2">Por que o macOS mostra este aviso?</h3>
+              <p class="body-6">O MacSnap atualmente tem assinatura ad hoc, sem certificado Developer ID nem notarização da Apple. Esse aviso significa que a Apple não pôde verificar o app, e não que houve detecção de malware.</p>
+              <p class="body-6">
+                A assinatura padrão do Apple Developer Program custa US$ 99 por ano, com preços regionais. Este projeto independente mantém, por enquanto, a distribuição sem essa assinatura, e o MacSnap continua gratuito e de código aberto.
+                <a href="https://developer.apple.com/programs/enroll/">Veja os detalhes do programa da Apple</a>.
+              </p>
+              <p class="body-6">
+                Código aberto significa que você pode auditar o projeto, não que ele foi revisado pela Apple ou tem segurança garantida. Confira a origem da release antes de autorizar o app.
+                <a href="https://github.com/viniciuslidington/MacSnap">Consultar o código fonte</a> ·
+                <a href="https://support.apple.com/pt-br/102445">Orientação oficial da Apple</a>
+              </p>
             </div>
           </aside>
-          <p class="release-fallback">
+
+          <p class="caption-2 release-fallback">
             O download não começou?
-            <a
-              href="https://github.com/viniciuslidington/MacSnap/releases/latest"
-              >Abra a página da release <span aria-hidden="true">↗</span></a>
+            <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">Abrir a release mais recente no GitHub</a>
           </p>
+
           <details class="terminal-install" id="terminal-install">
             <summary>
-              <span class="terminal-icon" aria-hidden="true">›_</span>
-              <span
-                ><strong>02 / Terminal — para usuários experientes</strong><span class="terminal-subtitle"
-                  >Confira o script e copie o comando.</span></span>
-              <span class="terminal-chevron" aria-hidden="true">+</span>
+              <span class="terminal-icon" aria-hidden="true">
+                <svg class="icon-md" viewBox="0 0 256 256">
+                  <path d="M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,160H40V56H216V200ZM117.66,121.66a8,8,0,0,1,0,12.68l-40,32a8,8,0,1,1-10-12.5L100,128,67.66,102.16a8,8,0,0,1,10-12.5ZM184,152a8,8,0,0,1-8,8H136a8,8,0,0,1,0-16h40A8,8,0,0,1,184,152Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
+              <span class="terminal-summary-text">
+                <span class="title-3">02 / Terminal para usuários experientes</span>
+                <span class="caption-2 terminal-subtitle">Leia o script e copie o comando.</span>
+              </span>
+              <span class="terminal-chevron" aria-hidden="true">
+                <svg class="icon-sm" viewBox="0 0 256 256">
+                  <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+                </svg>
+              </span>
             </summary>
-            <p>
-              Este comando baixa e executa nosso instalador. Ele instala a release mais recente em Aplicativos, configura a abertura no login e abre os ajustes de Acessibilidade. Se não conseguir baixar uma release, tenta compilar o código-fonte. Antes de executar,
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/install.sh"
-                >leia o script antes de executar</a>.
-            </p>
-            <p>Downloads pelo curl podem não receber a mesma marca de quarentena dos downloads pelo navegador, então o aviso de primeira abertura pode ser diferente. Isso não é notarização nem garantia de instalação sem avisos. A permissão de Acessibilidade continua necessária; o instalador não desativa o Gatekeeper nem remove atributos de quarentena.</p>
-            <div class="code-box">
-              <!-- prettier-ignore -->
-              <code id="install-command">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/viniciuslidington/MacSnap/main/install.sh)"</code>
-              <button type="button" data-copy-command hidden>
-                Copiar comando
-              </button>
+            <div class="terminal-body">
+              <p class="body-6">
+                Este comando baixa e executa o instalador, coloca a release mais recente em Aplicativos, configura o início de sessão e abre os ajustes de Acessibilidade. Antes de executar,
+                <a href="https://github.com/viniciuslidington/MacSnap/blob/main/install.sh">leia o script completo no GitHub</a>.
+              </p>
+              <p class="body-6">Downloads pelo curl podem não receber a mesma marca de quarentena dos downloads pelo navegador, então o aviso inicial pode variar. Isso não é notarização. A permissão de Acessibilidade continua necessária, e o instalador não desativa o Gatekeeper.</p>
+              <div class="code-box">
+                <!-- prettier-ignore -->
+                <code id="install-command" class="mono caption-4">/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/viniciuslidington/MacSnap/main/install.sh)"</code>
+                <button class="button-secondary button-sm" type="button" data-copy-command hidden>
+                  Copiar comando
+                </button>
+              </div>
+              <p class="copy-status caption-2" role="status" aria-live="polite"></p>
+              <p class="body-6">Após instalar, procure o MacSnap na barra de menus. Se o encaixe parar depois de atualizar, remova a entrada antiga em Acessibilidade e adicione /Applications/MacSnap.app novamente.</p>
             </div>
-            <p class="copy-status" role="status" aria-live="polite"></p>
-            <p>Após instalar, procure o MacSnap na barra de menus. Se o encaixe parar depois de atualizar, remova a entrada antiga em Acessibilidade e adicione /Applications/MacSnap.app novamente.</p>
           </details>
         </div>
       </section>
 
-      <section
-        class="about-section wrap section-space"
-        aria-labelledby="about-title"
-      >
-        <div class="about-grid">
-          <div>
-            <p class="eyebrow">PEQUENO NO ESCOPO. ABERTO POR ESCOLHA.</p>
-            <h2 id="about-title">
-              Feito em Swift.<br /><em>Compartilhado com você.</em>
-            </h2>
-          </div>
-          <div class="about-copy">
-            <p>
-              O MacSnap é um projeto pessoal de Vinicius Lidington para explorar desenvolvimento nativo no macOS e tornar a organização de janelas mais prática.
-            </p>
-            <p>
-              O código está aberto: você pode conhecer a implementação, acompanhar as mudanças ou contribuir com uma ideia.
-            </p>
-            <div class="about-links">
-              <a
-                class="text-link"
-                href="https://github.com/viniciuslidington/MacSnap"
-                >Explore o código <span aria-hidden="true">↗</span></a><a
-                class="text-link"
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md"
-                >Leia o estudo técnico <span aria-hidden="true">↗</span></a>
+      <section class="proof-section wrap section-space reveal-section" id="codigo" aria-labelledby="proof-title">
+        <div class="proof-grid">
+          <div class="proof-copy">
+            <p class="eyebrow caption-3">Construção aberta</p>
+            <h2 id="proof-title" class="heading-3">Pequeno no escopo. Aberto por escolha.</h2>
+            <p class="body-3">O MacSnap é um projeto independente de Vinicius Lidington, escrito 100% em Swift 6 com Clean Architecture e suíte automatizada em Swift Testing.</p>
+            <p class="body-3">Todo o código fonte, o cálculo geométrico e os scripts de release são públicos sob licença MIT. Explore como funciona, acompanhe mudanças ou envie uma sugestão.</p>
+            <div class="proof-links">
+              <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap">
+                <span>Explorar o código</span>
+                <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                  <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
+              <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md">
+                <span>Ler o estudo de arquitetura</span>
+                <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                  <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+                </svg>
+              </a>
             </div>
+          </div>
+
+          <div class="proof-stats">
+            <article class="stat-card">
+              <p class="heading-5">100% Swift 6</p>
+              <p class="body-6">AppKit nativo e APIs de Acessibilidade</p>
+            </article>
+            <article class="stat-card">
+              <p class="heading-5">Universal</p>
+              <p class="body-6">Macs Apple Silicon e Intel (macOS 13+)</p>
+            </article>
+            <article class="stat-card">
+              <p class="heading-5">Licença MIT</p>
+              <p class="body-6">Gratuito para sempre e sem telemetria</p>
+            </article>
           </div>
         </div>
       </section>
 
-      <section
-        class="faq-section wrap section-space"
-        id="duvidas"
-        aria-labelledby="faq-title"
-      >
-        <div>
-          <p class="eyebrow">ANTES DE COMEÇAR</p>
-          <h2 id="faq-title">Algumas<br /><em>respostas.</em></h2>
-          <p>
-            Ficou alguma dúvida?<br /><a
-              href="https://github.com/viniciuslidington/MacSnap/issues"
-              >Converse pelo GitHub <span aria-hidden="true">↗</span></a>
+      <section class="faq-section wrap section-space reveal-section" id="duvidas" aria-labelledby="faq-title">
+        <div class="faq-aside">
+          <p class="eyebrow caption-3">Perguntas frequentes</p>
+          <h2 id="faq-title" class="heading-3">Antes de instalar</h2>
+          <p class="body-6 faq-intro">
+            Ainda ficou alguma dúvida?
+            <a class="inline-link title-4" href="https://github.com/viniciuslidington/MacSnap/issues">
+              <span>Perguntar no GitHub</span>
+              <svg class="icon-xs" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M200,64V168a8,8,0,0,1-16,0V83.31L69.66,197.66a8,8,0,0,1-11.32-11.32L172.69,72H88a8,8,0,0,1,0-16H192A8,8,0,0,1,200,64Z" fill="currentColor" stroke="none" />
+              </svg>
+            </a>
           </p>
         </div>
+
         <div class="faq-list">
           <details>
-            <summary>Por que construí o MacSnap?</summary>
-            <p>
-              Depois de usar outros sistemas operacionais, senti falta de alguns detalhes na organização de janelas do macOS. Encontrei aplicativos que resolvem isso, mas com recursos completos disponíveis apenas em versões pagas. Isso me motivou a criar um app nativo, gratuito e de código aberto, inicialmente para meu uso pessoal.
+            <summary class="title-3">
+              <span>Por que construí o MacSnap?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">Depois de usar outros sistemas operacionais, senti falta de layouts rápidos no estilo Windows 11 e do divisor pareado no macOS. As opções disponíveis mantinham esses recursos em planos pagos, o que motivou criar uma alternativa nativa, gratuita e de código aberto em Swift.</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>Qual a diferença para o encaixe nativo do macOS?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">O macOS oferece metades, quadrantes e arranjos básicos. O MacSnap acrescenta uma barra superior acionada ao arrastar com seis modelos horizontais (incluindo terços e divisões 2/3), terços verticais dedicados de topo, meio e base para telas em pé e um divisor interativo que ajusta duas janelas juntas.</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>Quais Macs e versões do macOS são compatíveis?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">O pacote universal roda nativamente em Macs Apple Silicon e Intel com macOS 13 (Ventura) ou superior. O encaixe pode variar conforme os limites de janela de cada aplicativo.</p>
+          </details>
+
+          <details id="privacidade">
+            <summary class="title-3">
+              <span>O MacSnap é gratuito e respeita a privacidade?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              Sim. O MacSnap é totalmente gratuito, não coleta telemetria nem métricas de uso e não faz rastreamento em segundo plano. Todo o código é aberto sob a
+              <a href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE">licença MIT</a>.
             </p>
           </details>
+
           <details>
-            <summary>Quais Macs são compatíveis?</summary>
-            <p>
-              O pacote é universal, com executáveis para Intel e Apple Silicon, e tem macOS 13 como requisito mínimo. O comportamento de encaixe pode variar conforme o aplicativo e a configuração das telas.
+            <summary class="title-3">
+              <span>Por que ele pede permissão de Acessibilidade?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">O macOS exige a permissão de Acessibilidade para que o MacSnap consulte dimensões, mova e redimensione janelas de outros aplicativos. Você pode ativar ou revogar esse acesso a qualquer momento nos Ajustes do Sistema.</p>
+          </details>
+
+          <details>
+            <summary class="title-3">
+              <span>Como faço para atualizar o MacSnap?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              Baixe a
+              <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">release mais recente</a>, encerre o MacSnap pela barra de menus e substitua o app em Aplicativos pela nova cópia. Os botões de download desta página sempre apontam para a versão pública mais recente.
             </p>
           </details>
+
           <details>
-            <summary>O MacSnap é gratuito?</summary>
-            <p>
-              Sim. O download é gratuito e o código está disponível sob a
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-                >licença MIT</a>.
+            <summary class="title-3">
+              <span>E se uma janela não couber em um layout?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">
+              Alguns aplicativos impõem larguras ou alturas mínimas ou restringem o redimensionamento externo. Se algo não funcionar como esperado,
+              <a href="https://github.com/viniciuslidington/MacSnap/issues">abra uma issue no GitHub</a>
+              informando a versão do macOS, o aplicativo envolvido e os passos para reproduzir, sem dados pessoais.
             </p>
           </details>
+
           <details>
-            <summary>Por que ele pede Acessibilidade?</summary>
-            <p>
-              O macOS exige essa permissão para que o MacSnap possa consultar, posicionar e redimensionar janelas de outros aplicativos. Você pode gerenciar a autorização nos Ajustes do Sistema.
-            </p>
-          </details>
-          <details>
-            <summary>Como faço para atualizar?</summary>
-            <p>
-              Confira a
-              <a
-                href="https://github.com/viniciuslidington/MacSnap/releases/latest"
-                >release mais recente</a>, encerre o MacSnap que estiver aberto e substitua o aplicativo em Aplicativos pela nova cópia. O botão de download desta página aponta sempre para o pacote da release mais recente.
-            </p>
-          </details>
-          <details>
-            <summary>E se uma janela não encaixar como esperado?</summary>
-            <p>
-              Alguns aplicativos impõem tamanhos mínimos ou restrições ao redimensionamento. Se encontrar um problema,
-              <a href="https://github.com/viniciuslidington/MacSnap/issues"
-                >abra uma issue</a>
-              com a versão do macOS, o aplicativo envolvido e os passos para reproduzir, sem incluir documentos ou dados pessoais.
-            </p>
+            <summary class="title-3">
+              <span>Como desinstalar o MacSnap de forma limpa?</span>
+              <svg class="icon-sm faq-plus" aria-hidden="true" viewBox="0 0 256 256">
+                <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
+              </svg>
+            </summary>
+            <p class="body-6">Encerre o MacSnap, mova o MacSnap.app da pasta Aplicativos para o Lixo e remova a permissão em Acessibilidade e Itens de Início nos Ajustes do Sistema. Versões empacotadas mais recentes também incluem a opção de desinstalação direta na barra de menus.</p>
           </details>
         </div>
       </section>
 
-      <section class="closing-section wrap" aria-labelledby="closing-title">
-        <div class="closing-mark" aria-hidden="true">
-          <span></span><span></span>
+      <section class="closing-section wrap reveal-section" id="baixar" aria-labelledby="closing-title">
+        <div class="closing-card">
+          <p class="eyebrow caption-3">Gratuito e de código aberto</p>
+          <h2 id="closing-title" class="heading-2">Abra espaço para o que importa.</h2>
+          <p class="body-3 closing-subtitle">Baixe o MacSnap gratuitamente sob licença MIT. Feito em Swift nativo para macOS 13 ou superior.</p>
+          <a class="button button-md" href="#instalar" data-install-link>
+            <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
+              <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Baixar para macOS</span>
+          </a>
         </div>
-        <p class="eyebrow">UM LUGAR PARA CADA COISA</p>
-        <h2 id="closing-title">
-          Abra espaço<br />para o que <em>importa.</em>
-        </h2>
-        <a
-          class="button"
-          href="#instalar" data-install-link
-          >Experimente o MacSnap <span aria-hidden="true">↗</span></a>
-        <p>Para o seu Mac. De código aberto.</p>
       </section>
     </main>
+
     <footer class="site-footer wrap">
-      <a class="brand" href="#inicio"
-        ><img src="../assets/icon-128.png" width="30" height="30" alt="" /><span
-          >MacSnap.</span></a>
-      <p>
-        Um projeto de
-        <a href="https://github.com/viniciuslidington">Vinicius Lidington</a>.
-      </p>
-      <nav aria-label="Links do projeto">
-        <a href="https://github.com/viniciuslidington/MacSnap">GitHub</a><a href="https://github.com/viniciuslidington/MacSnap/releases"
-          >Releases</a><a
-          href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE"
-          >Licença MIT</a>
+      <div class="footer-brand-group">
+        <a class="brand title-3" href="#inicio">
+          <img src="../assets/icon-128.png" width="24" height="24" alt="" />
+          <span>MacSnap</span>
+        </a>
+        <p class="caption-4">
+          Um projeto de código aberto de
+          <a href="https://github.com/viniciuslidington">Vinicius Lidington</a>.
+        </p>
+      </div>
+      <nav class="footer-nav caption-4" aria-label="Links do projeto">
+        <a href="https://github.com/viniciuslidington/MacSnap">GitHub</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/releases">Releases</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/blob/main/docs/architecture/native-window-study.md">Arquitetura</a>
+        <a href="#privacidade">Privacidade</a>
+        <a href="https://github.com/viniciuslidington/MacSnap/blob/main/LICENSE">Licença MIT</a>
       </nav>
     </footer>
   </body>
