@@ -87,17 +87,24 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
     private let snapLayoutBar: SnapLayoutBarWindow
     private let snapEngine: WindowSnappingProtocol
     private let pairingManager: PairedResizeManager
+    private let windowDiscovery: any WindowDiscovering
 
     public init(
         screenService: ScreenServiceProtocol = ScreenService.shared,
         accessibilityService: AccessibilityServiceProtocol = AccessibilityService.shared,
         snapEngine: WindowSnappingProtocol = SnapEngine.shared,
-        pairingManager: PairedResizeManager = PairedResizeManager.shared
+        pairingManager: PairedResizeManager = PairedResizeManager.shared,
+        windowDiscovery: (any WindowDiscovering)? = nil
     ) {
         self.screenService = screenService
         self.accessibilityService = accessibilityService
         self.snapEngine = snapEngine
         self.pairingManager = pairingManager
+        self.windowDiscovery = windowDiscovery ?? (
+            (accessibilityService as AnyObject === AccessibilityService.shared)
+                ? NativeWindowDiscovery.shared
+                : NativeWindowDiscovery(accessibilityService: accessibilityService)
+        )
         self.previewOverlay = PreviewOverlayWindow()
         self.snapLayoutBar = SnapLayoutBarWindow()
     }
@@ -244,8 +251,13 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
             resetDragInteraction(ignoringUntilRelease: type != .leftMouseUp)
             return
         }
+        if type == .leftMouseDown {
+            windowDiscovery.invalidateSnapshotCache()
+            return
+        }
         // A release must terminate ignored gestures even while paused or using the divider.
         if type == .leftMouseUp {
+            windowDiscovery.invalidateSnapshotCache()
             if !isMasterEnabled || pairingManager.isDraggingDivider {
                 resetDragInteraction()
             } else {
@@ -297,6 +309,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
             return
         }
         if began {
+            windowDiscovery.invalidateSnapshotCache()
             snapEngine.cancelPendingOperations()
             cachedPreviewKey = nil
             if let window = recognition.window { pairingManager.unpairWindow(window) }

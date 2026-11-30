@@ -78,7 +78,11 @@ public final class PairedResizeManager {
         isMasterEnabled: (@MainActor () -> Bool)? = nil
     ) {
         self.screenService = screenService
-        self.windowDiscovery = windowDiscovery ?? NativeWindowDiscovery(accessibilityService: accessibilityService)
+        self.windowDiscovery = windowDiscovery ?? (
+            (accessibilityService as AnyObject === AccessibilityService.shared)
+                ? NativeWindowDiscovery.shared
+                : NativeWindowDiscovery(accessibilityService: accessibilityService)
+        )
         self.scheduler = scheduler
         // Resolve this default inside the actor: Swift 6.1 mis-lowers isolated
         // defaults followed by nil and another default argument (swiftlang/swift#81370).
@@ -121,6 +125,9 @@ public final class PairedResizeManager {
                     guard let state, let pair else { return false }
                     return state.pair === pair
                 },
+                onGeometryChanged: { [weak self] in
+                    self?.windowDiscovery.invalidateSnapshotCache()
+                },
                 onInvalidated: { [weak state] in state?.clear() }
             )
             state.resizeSession = session
@@ -160,6 +167,7 @@ public final class PairedResizeManager {
 
     /// Handles application activation to immediately suppress dividers when an unrelated app becomes active.
     public func handleApplicationActivated(_ app: NSRunningApplication) {
+        windowDiscovery.invalidateSnapshotCache()
         for (_, state) in statesByScreen {
             if let pair = state.pair {
                 if app.processIdentifier != pair.firstWindow.pid && app.processIdentifier != pair.secondWindow.pid {
@@ -222,6 +230,7 @@ public final class PairedResizeManager {
             return
         default: break
         }
+        windowDiscovery.invalidateSnapshotCache()
         let primaryHeight = screenService.primaryScreenHeight
         guard window.isResizable,
               let windowFrame = window.cocoaFrame(primaryScreenHeight: primaryHeight),
@@ -271,8 +280,12 @@ public final class PairedResizeManager {
         )
         let primaryHeight = screenService.primaryScreenHeight
         guard !first.isSameWindow(as: second),
-              pair.applyCurrentSplit(primaryScreenHeight: primaryHeight),
-              let firstFrame = first.cocoaFrame(primaryScreenHeight: primaryHeight),
+              pair.applyCurrentSplit(primaryScreenHeight: primaryHeight) else {
+            screenState.clear()
+            return
+        }
+        windowDiscovery.invalidateSnapshotCache()
+        guard let firstFrame = first.cocoaFrame(primaryScreenHeight: primaryHeight),
               let secondFrame = second.cocoaFrame(primaryScreenHeight: primaryHeight),
               let split = PairGeometry.split(first: firstFrame, second: secondFrame, in: visibleFrame) else {
             screenState.clear()
@@ -297,6 +310,7 @@ public final class PairedResizeManager {
 
     /// Retires captured resize lifetimes before observing windows on the current displays.
     public func handleScreenConfigurationChange() {
+        windowDiscovery.invalidateSnapshotCache()
         screenConfigGeneration &+= 1
         autoDetectAdjacentWindows()
     }
@@ -326,6 +340,7 @@ public final class PairedResizeManager {
         // Cleanup is unconditional: paused state and unavailable observations must not
         // keep a pending operation alive for a disconnected or reconfigured display.
         purgeStaleScreenStates()
+        windowDiscovery.invalidateSnapshotCache()
         let primaryHeight = screenService.primaryScreenHeight
         guard isDividerEnabled && isMasterEnabled(),
               let snapshot = windowDiscovery.snapshot(primaryScreenHeight: primaryHeight) else { return [] }

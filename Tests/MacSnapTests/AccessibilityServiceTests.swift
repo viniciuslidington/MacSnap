@@ -53,7 +53,7 @@ struct AccessibilityServiceTests {
     @Test func screenServiceObserverIsRemovedOnDeinitAndInvalidatesOnNotification() {
         let center = RecordingNotificationCenter()
         var screenService: ScreenService? = ScreenService(notificationCenter: center)
-        weak var weakScreenService = screenService
+        let weakScreenService = WeakReference(screenService)
         _ = screenService?.screens
         center.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
         #expect(screenService?.primaryScreenHeight ?? -1 >= 0)
@@ -61,20 +61,28 @@ struct AccessibilityServiceTests {
             #expect(center.removals == 0)
         }
         screenService = nil
-        #expect(weakScreenService == nil)
+        #expect(weakScreenService.value == nil)
         #expect(center.removals == 1)
     }
 
     @Test func activationObserverIsRemovedWhenTheModuleIsReleased() {
         let center = RecordingNotificationCenter()
         var service: AccessibilityService? = AccessibilityService(notificationCenter: center)
-        weak var weakService = service
+        let weakService = WeakReference(service)
         withExtendedLifetime(service) {
             #expect(center.removals == 0)
         }
         service = nil
-        #expect(weakService == nil)
+        #expect(weakService.value == nil)
         #expect(center.removals == 1)
+    }
+}
+
+private struct WeakReference<Object: AnyObject> {
+    weak var value: Object?
+
+    init(_ value: Object?) {
+        self.value = value
     }
 }
 

@@ -23,6 +23,7 @@ final class PairedResizeSession {
     private let scheduler: any ActionScheduling
     private let isCurrent: () -> Bool
     private let ownsPresentation: () -> Bool
+    private let onGeometryChanged: () -> Void
     private let onInvalidated: () -> Void
     private var pendingSettlement: (any ScheduledAction)?
     private var initialFrames: (CGRect, CGRect)?
@@ -35,6 +36,7 @@ final class PairedResizeSession {
         scheduler: any ActionScheduling = MainActorScheduler.shared,
         isCurrent: @escaping () -> Bool,
         ownsPresentation: @escaping () -> Bool,
+        onGeometryChanged: @escaping () -> Void = {},
         onInvalidated: @escaping () -> Void
     ) {
         self.pair = pair
@@ -43,6 +45,7 @@ final class PairedResizeSession {
         self.scheduler = scheduler
         self.isCurrent = isCurrent
         self.ownsPresentation = ownsPresentation
+        self.onGeometryChanged = onGeometryChanged
         self.onInvalidated = onInvalidated
     }
 
@@ -81,6 +84,7 @@ final class PairedResizeSession {
             invalidate()
             return
         }
+        onGeometryChanged()
         presentation.update(pair: pair)
         phase = .settling
         pendingSettlement = scheduler.schedule(after: 0.06) { [weak self] in
@@ -162,9 +166,12 @@ final class PairedResizeSession {
             needsAlignment = abs(second.maxY - first.minY) > 4 || abs(second.minY - visible.minY) > 4
         }
 
-        if needsAlignment && !pair.secondWindow.setCocoaFrame(flushSecond, primaryScreenHeight: primaryScreenHeight) {
-            invalidate()
-            return
+        if needsAlignment {
+            guard pair.secondWindow.setCocoaFrame(flushSecond, primaryScreenHeight: primaryScreenHeight) else {
+                invalidate()
+                return
+            }
+            onGeometryChanged()
         }
 
         // Requested frames are not evidence of accepted frames. Refuse an impossible

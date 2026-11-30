@@ -22,7 +22,11 @@ public final class SnapEngine: WindowSnappingProtocol {
         self.accessibilityService = accessibilityService
         self.screenService = screenService
         self.pairingManager = pairingManager
-        self.discovery = discovery ?? NativeWindowDiscovery(accessibilityService: accessibilityService)
+        self.discovery = discovery ?? (
+            (accessibilityService as AnyObject === AccessibilityService.shared)
+                ? NativeWindowDiscovery.shared
+                : NativeWindowDiscovery(accessibilityService: accessibilityService)
+        )
         // Resolve the actor-isolated default here to support Swift 6.1 (#81370).
         self.scheduler = scheduler ?? MainActorScheduler.shared
     }
@@ -60,6 +64,7 @@ public final class SnapEngine: WindowSnappingProtocol {
         guard let connected = screenService.screens.first(where: { $0.displayID == screen.displayID }) else { return }
         guard let target = placementRect(for: window, to: zone, on: connected, forceExactSize: forceExactSize, limits: window.sizeLimits),
               window.setCocoaFrame(target, primaryScreenHeight: screenService.primaryScreenHeight) else { return }
+        discovery.invalidateSnapshotCache()
         // Registration observes actual geometry, never recalculates an adaptive target or resizes a neighbor.
         pairingManager.registerSnap(window: window, zone: zone, screen: connected)
     }

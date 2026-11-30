@@ -15,9 +15,9 @@ enum SnapTargetResolver {
         let target = zone.targetRect(for: visibleFrame)
         guard intent == .adaptive, visibleFrame.width > 0, visibleFrame.height > 0 else { return target }
         func frame(at point: CGPoint) -> CGRect? {
-            guard let candidate = discovery.window(atCocoaPoint: point, excluding: window, primaryScreenHeight: primaryScreenHeight),
-                  !candidate.isSameWindow(as: window) else { return nil }
-            return candidate.cocoaFrame(primaryScreenHeight: primaryScreenHeight)
+            guard let candidate = discovery.windowAndFrame(atCocoaPoint: point, excluding: window, primaryScreenHeight: primaryScreenHeight),
+                  !candidate.window.isSameWindow(as: window) else { return nil }
+            return candidate.frame
         }
         var proposed: CGRect?
         switch zone {

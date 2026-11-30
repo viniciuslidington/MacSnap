@@ -351,6 +351,28 @@ struct SnapEngineTests {
             #expect(stationary.allSatisfy { $0.1.writes == 0 })
         }
     }
+
+    @Test func adaptiveSnapUsesWindowAndFrameAndInvalidatesSnapshotCache() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let b = f.screen.visibleFrame
+        let leftRect = CGRect(x: b.minX, y: b.minY, width: (b.width * 0.6).rounded(), height: b.height)
+        let neighbor = f.window(leftRect)
+        let moving = f.window(b)
+        f.discovery.windows = [neighbor.0, moving.0]
+
+        let readsBefore = neighbor.1.reads
+        let preview = try #require(f.engine.previewRect(for: moving.0, to: .rightHalf, on: f.screen, forceExactSize: false))
+        #expect(f.discovery.windowAndFrameLookups == 1)
+        #expect(f.discovery.windowLookups == 0)
+        // Adaptive preview gets the neighbor's frame from windowAndFrame without a second cocoaFrame read.
+        #expect(neighbor.1.reads == readsBefore + 1)
+        #expect(abs(preview.minX - leftRect.maxX) <= 1)
+
+        let invalidationsBefore = f.discovery.invalidations
+        f.engine.snapWindow(moving.0, to: .rightHalf, on: f.screen, forceExactSize: false)
+        #expect(f.discovery.invalidations > invalidationsBefore)
+    }
 }
 
 /// Coordinate conversions involve subtraction of fractional points; compare geometry,
@@ -417,8 +439,15 @@ private final class SnapFrames: WindowFrameAccess, @unchecked Sendable {
         set { lock.withLock { limits = newValue } }
     }
     private var count = 0
+    private var readCount = 0
     init(_ frame: CGRect) { stored = frame }
-    var frame: CGRect? { lock.withLock { stored } }
+    var frame: CGRect? {
+        lock.withLock {
+            readCount += 1
+            return stored
+        }
+    }
+    var reads: Int { lock.withLock { readCount } }
     var isResizable: Bool {
         get { lock.withLock { resizable } }
         set { lock.withLock { resizable = newValue } }
@@ -447,7 +476,13 @@ private final class SnapScene: WindowDiscovering {
     let primaryHeight: CGFloat
     var windows: [WindowElement] = []
     var snapshotCount = 0
+    var invalidations = 0
+    var windowLookups = 0
+    var windowAndFrameLookups = 0
     init(primaryHeight: CGFloat) { self.primaryHeight = primaryHeight }
+    func invalidateSnapshotCache() {
+        invalidations += 1
+    }
     func snapshot(primaryScreenHeight: CGFloat) -> WindowSnapshot? {
         snapshotCount += 1
         let records = windows.enumerated().compactMap { index, window -> WindowObservation? in
@@ -458,9 +493,18 @@ private final class SnapScene: WindowDiscovering {
         return WindowSnapshot(windows: records) { record in captured[Int(record.windowID) - 1] }
     }
     func window(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> WindowElement? {
-        windows.first { candidate in
-            (excluding.map { !candidate.isSameWindow(as: $0) } ?? true) && candidate.cocoaFrame(primaryScreenHeight: primaryScreenHeight)?.contains(point) == true
+        windowLookups += 1
+        return windowAndFrame(atCocoaPoint: point, excluding: excluding, primaryScreenHeight: primaryScreenHeight)?.window
+    }
+    func windowAndFrame(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> (window: WindowElement, frame: CGRect)? {
+        windowAndFrameLookups += 1
+        for candidate in windows {
+            if let excluding, candidate.isSameWindow(as: excluding) { continue }
+            if let frame = candidate.cocoaFrame(primaryScreenHeight: primaryScreenHeight), frame.contains(point) {
+                return (candidate, frame)
+            }
         }
+        return nil
     }
 }
 
