@@ -187,6 +187,7 @@ def assemble(args):
     require(app_archs.issubset(helper_archs), "Uninstaller does not support all app architectures")
     (app / "Contents/Helpers").mkdir()
     shutil.copy2(helper, app / "Contents/Helpers/MacSnapUninstaller")
+    subprocess.run(["strip", "-x", str(app / "Contents/MacOS/MacSnap"), str(app / "Contents/Helpers/MacSnapUninstaller")], check=True)
     shutil.copy2(ROOT / "Resources/AppIcon.icns", app / "Contents/Resources/AppIcon.icns")
     framework = SPARKLE / "Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
     subprocess.run(["ditto", str(framework), str(app / "Contents/Frameworks/Sparkle.framework")], check=True)

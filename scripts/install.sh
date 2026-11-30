@@ -17,12 +17,29 @@ echo "=========================================================="
 echo "🚀 Installing MacSnap on macOS"
 echo "=========================================================="
 
-# 1. Compile optimized Release binary (Universal arm64 + x86_64 when supported)
+# 1. Compile optimized Release binary (host architecture by default; pass --universal or MACSNAP_UNIVERSAL=1 for fat binary)
+UNIVERSAL="${MACSNAP_UNIVERSAL:-0}"
+for arg in "$@"; do
+    case "$arg" in
+        --universal) UNIVERSAL=1 ;;
+        *)
+            printf 'Usage: %s [--universal]\n' "$0" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [ "$UNIVERSAL" = "1" ]; then
+    ARCH_FLAGS=(--arch arm64 --arch x86_64)
+else
+    ARCH_FLAGS=(--arch "$(uname -m)")
+fi
+
 echo "📦 Building production binary (Release)..."
 cd "$PROJECT_DIR"
-swift build -c release --arch arm64 --arch x86_64
+swift build -c release "${ARCH_FLAGS[@]}"
 
-RELEASE_BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/MacSnap"
+RELEASE_BIN="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)/MacSnap"
 
 if [ ! -f "$RELEASE_BIN" ]; then
     echo "❌ Error: Compiled binary was not found."
@@ -78,10 +95,6 @@ cat <<EOF > "$LAUNCH_AGENT_PATH"
     <false/>
     <key>ProcessType</key>
     <string>Interactive</string>
-    <key>StandardOutPath</key>
-    <string>/tmp/MacSnap.log</string>
-    <key>StandardErrorPath</key>
-    <string>/tmp/MacSnap.log</string>
 </dict>
 </plist>
 EOF

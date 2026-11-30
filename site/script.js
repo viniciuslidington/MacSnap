@@ -161,10 +161,10 @@ function configureMotion() {
       "pointermove",
       (event) => {
         if (event.pointerType !== "mouse" || event.buttons) return;
+        if (frame) return;
         const bounds = surface.getBoundingClientRect();
         pointerX = (event.clientX - bounds.left) / bounds.width - 0.5;
         pointerY = (event.clientY - bounds.top) / bounds.height - 0.5;
-        if (frame) return;
         frame = requestAnimationFrame(() => {
           surface.classList.add("is-tracking");
           surface.style.setProperty("--pointer-x", `${pointerX * 16}px`);

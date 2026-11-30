@@ -18,10 +18,14 @@ let package = Package(
             name: "MacSnap",
             dependencies: [.product(name: "Sparkle", package: "Sparkle"), "MacSnapUninstallation"],
             path: "Sources/MacSnap",
-            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks", "-Xlinker", "-dead_strip"])]
         ),
         .target(name: "MacSnapUninstallation"),
-        .executableTarget(name: "MacSnapUninstaller", dependencies: ["MacSnapUninstallation"]),
+        .executableTarget(
+            name: "MacSnapUninstaller",
+            dependencies: ["MacSnapUninstallation"],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-dead_strip"])]
+        ),
         .testTarget(
             name: "MacSnapTests",
             dependencies: ["MacSnap", "MacSnapUninstallation"],

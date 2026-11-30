@@ -162,20 +162,17 @@ cat <<EOF > "$LAUNCH_AGENT_PATH"
     <false/>
     <key>ProcessType</key>
     <string>Interactive</string>
-    <key>StandardOutPath</key>
-    <string>/tmp/MacSnap.log</string>
-    <key>StandardErrorPath</key>
-    <string>/tmp/MacSnap.log</string>
 </dict>
 </plist>
 EOF
 
 launchctl unload "$LAUNCH_AGENT_PATH" 2>/dev/null || true
-launchctl load "$LAUNCH_AGENT_PATH" 2>/dev/null || true
-echo -e "  ${GREEN}✓${NC} LaunchAgent registered ($LAUNCH_AGENT_PATH)"
-
-# 8. Start application
-open "$APP_DEST" 2>/dev/null || "$APP_DEST/Contents/MacOS/MacSnap" &
+if launchctl load "$LAUNCH_AGENT_PATH" 2>/dev/null; then
+    echo -e "  ${GREEN}✓${NC} LaunchAgent registered and started ($LAUNCH_AGENT_PATH)"
+else
+    echo -e "  ${GREEN}✓${NC} LaunchAgent registered ($LAUNCH_AGENT_PATH)"
+    open "$APP_DEST" 2>/dev/null || "$APP_DEST/Contents/MacOS/MacSnap" &
+fi
 
 echo "----------------------------------------------------------"
 echo -e "${GREEN}${BOLD}🎉 MacSnap successfully installed and started!${NC}"

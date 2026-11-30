@@ -35,13 +35,6 @@
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href="assets/fonts/geist-mono-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     <link rel="stylesheet" href="styles.css" />
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why did I build MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "After working on other operating systems, I wanted Windows 11 style snap layouts and paired split resizing on macOS. Existing tools kept those features behind paid upgrades, so I built a native, free, open source alternative in Swift."}}, {"@type": "Question", "name": "How does MacSnap differ from macOS built in window tiling?", "acceptedAnswer": {"@type": "Answer", "text": "macOS offers built in halves, quarters, and basic tiling arrangements. MacSnap adds a hover triggered top layout bar with six landscape templates (including thirds and 2/3 splits), dedicated top, middle, and bottom thirds on portrait displays, and an interactive divider that resizes paired windows together."}}, {"@type": "Question", "name": "Which Macs and macOS versions are supported?", "acceptedAnswer": {"@type": "Answer", "text": "The universal package runs natively on both Apple silicon and Intel Macs running macOS 13 (Ventura) or later. Snapping behavior can vary slightly depending on each app's window constraints."}}, {"@type": "Question", "name": "Is MacSnap free and private?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. MacSnap is completely free, collects no analytics or telemetry, and makes no background tracking calls. The entire codebase is open source under the MIT license."}}, {"@type": "Question", "name": "Why does MacSnap need Accessibility access?", "acceptedAnswer": {"@type": "Answer", "text": "macOS requires Accessibility permission so MacSnap can inspect window frames, move windows, and resize them across other applications. You can grant or revoke access anytime in System Settings."}}, {"@type": "Question", "name": "How do I update MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Download the latest release, quit MacSnap from the menu bar, and replace the copy in Applications. The download buttons on this page always link to the latest public release."}}, {"@type": "Question", "name": "What if an app window will not fit a layout?", "acceptedAnswer": {"@type": "Answer", "text": "Some applications enforce minimum window widths or heights, or restrict programmatic resizing. If something behaves unexpectedly, open an issue on GitHub with your macOS version, the app name, and steps to reproduce without personal data."}}, {"@type": "Question", "name": "How do I uninstall MacSnap cleanly?", "acceptedAnswer": {"@type": "Answer", "text": "Quit MacSnap, drag MacSnap.app from Applications to the Trash, and remove it from System Settings Accessibility and Login Items. Newer packaged builds also include an Uninstall MacSnap option directly in the menu bar."}}]}</script>
     <script type="application/json" id="site-copy">{"copySuccess": "Command copied. You can review the script on GitHub before running it.", "copyFailure": "Could not copy the command. Select the text and copy it manually.", "copied": "Copied", "showLayouts": "Show snap layouts", "hideLayouts": "Collapse snap layouts", "layoutSelected": "{label}. Illustrative layout demo.", "splitValue": "{first}% for editor, {second}% for docs"}</script>
@@ -193,13 +186,17 @@
             </div>
 
             <div class="native-menu">
-              <img
-                src="assets/menu-native.png"
-                width="620"
-                height="874"
-                alt="MacSnap native menu bar controls showing Quick Snap actions, layout bar, edge snapping, paired resizing, and the Hold Option to Snap Earlier switch."
-                fetchpriority="high"
-              />
+              <picture>
+                <source srcset="assets/menu-native.avif" type="image/avif" />
+                <source srcset="assets/menu-native.webp" type="image/webp" />
+                <img
+                  src="assets/menu-native.png"
+                  width="620"
+                  height="874"
+                  alt="MacSnap native menu bar controls showing Quick Snap actions, layout bar, edge snapping, paired resizing, and the Hold Option to Snap Earlier switch."
+                  fetchpriority="high"
+                />
+              </picture>
             </div>
           </div>
           <figcaption id="hero-caption" class="caption-4">

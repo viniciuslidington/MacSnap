@@ -52,20 +52,47 @@ private struct Options {
         return (process.terminationStatus, String(decoding: data, as: UTF8.self))
     }
 
+    private func processPath(for pid: pid_t, buffer: inout [CChar]) -> String? {
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0 else { return nil }
+        let count = min(Int(length), buffer.count)
+        return buffer[..<count].withUnsafeBytes { String(decoding: $0, as: UTF8.self) }
+    }
+
     private func processes() throws -> [(Int32, String)] {
-        let (status, output) = try run("/bin/ps", ["-axo", "pid=,comm="])
-        guard status == 0 else { throw UninstallError("Could not check running applications. Nothing was removed.") }
-        return output.split(separator: "\n").compactMap { line in
-            let fields = line.trimmingCharacters(in: .whitespaces).split(maxSplits: 1, whereSeparator: \.isWhitespace)
-            guard fields.count == 2, let pid = Int32(fields[0]) else { return nil }
-            return (pid, String(fields[1]).trimmingCharacters(in: .whitespaces))
+        let estimated = proc_listallpids(nil, 0)
+        guard estimated >= 0 else {
+            throw UninstallError("Could not check running applications. Nothing was removed.")
         }
+        var capacity = max(Int(estimated) + 64, 512)
+        var pids: [pid_t] = []
+        var count = 0
+        for _ in 0..<8 {
+            pids = [pid_t](repeating: 0, count: capacity)
+            let result = Int(proc_listallpids(&pids, Int32(capacity * MemoryLayout<pid_t>.stride)))
+            guard result >= 0 else {
+                throw UninstallError("Could not check running applications. Nothing was removed.")
+            }
+            count = result
+            if count < capacity { break }
+            capacity *= 2
+        }
+        var pathBuffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        var entries: [(Int32, String)] = []
+        entries.reserveCapacity(min(count, pids.count))
+        for pid in pids.prefix(min(count, pids.count)) where pid > 0 {
+            if let path = processPath(for: pid, buffer: &pathBuffer) {
+                entries.append((pid, path))
+            }
+        }
+        return entries
     }
 
     func prepare(_ plan: UninstallPlan) throws {
         if let parentPID {
-            if let parent = try processes().first(where: { $0.0 == parentPID }),
-               parent.1 != plan.appURL.appendingPathComponent("Contents/MacOS/MacSnap").path {
+            var pathBuffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+            if let parentPath = processPath(for: parentPID, buffer: &pathBuffer),
+               parentPath != plan.appURL.appendingPathComponent("Contents/MacOS/MacSnap").path {
                 throw UninstallError("The process being waited for is not this MacSnap installation.")
             }
             let deadline = Date().addingTimeInterval(30)

@@ -35,13 +35,6 @@
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href="../assets/fonts/geist-mono-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     <link rel="stylesheet" href="../styles.css" />
     <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Por que construí o MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Depois de usar outros sistemas operacionais, senti falta de layouts rápidos no estilo Windows 11 e do divisor pareado no macOS. As opções disponíveis mantinham esses recursos em planos pagos, o que motivou criar uma alternativa nativa, gratuita e de código aberto em Swift."}}, {"@type": "Question", "name": "Qual a diferença para o encaixe nativo do macOS?", "acceptedAnswer": {"@type": "Answer", "text": "O macOS oferece metades, quadrantes e arranjos básicos. O MacSnap acrescenta uma barra superior acionada ao arrastar com seis modelos horizontais (incluindo terços e divisões 2/3), terços verticais dedicados de topo, meio e base para telas em pé e um divisor interativo que ajusta duas janelas juntas."}}, {"@type": "Question", "name": "Quais Macs e versões do macOS são compatíveis?", "acceptedAnswer": {"@type": "Answer", "text": "O pacote universal roda nativamente em Macs Apple Silicon e Intel com macOS 13 (Ventura) ou superior. O encaixe pode variar conforme os limites de janela de cada aplicativo."}}, {"@type": "Question", "name": "O MacSnap é gratuito e respeita a privacidade?", "acceptedAnswer": {"@type": "Answer", "text": "Sim. O MacSnap é totalmente gratuito, não coleta telemetria nem métricas de uso e não faz rastreamento em segundo plano. Todo o código é aberto sob a licença MIT."}}, {"@type": "Question", "name": "Por que ele pede permissão de Acessibilidade?", "acceptedAnswer": {"@type": "Answer", "text": "O macOS exige a permissão de Acessibilidade para que o MacSnap consulte dimensões, mova e redimensione janelas de outros aplicativos. Você pode ativar ou revogar esse acesso a qualquer momento nos Ajustes do Sistema."}}, {"@type": "Question", "name": "Como faço para atualizar o MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Baixe a release mais recente, encerre o MacSnap pela barra de menus e substitua o app em Aplicativos pela nova cópia. Os botões de download desta página sempre apontam para a versão pública mais recente."}}, {"@type": "Question", "name": "E se uma janela não couber em um layout?", "acceptedAnswer": {"@type": "Answer", "text": "Alguns aplicativos impõem larguras ou alturas mínimas ou restringem o redimensionamento externo. Se algo não funcionar como esperado, abra uma issue no GitHub informando a versão do macOS, o aplicativo envolvido e os passos para reproduzir, sem dados pessoais."}}, {"@type": "Question", "name": "Como desinstalar o MacSnap de forma limpa?", "acceptedAnswer": {"@type": "Answer", "text": "Encerre o MacSnap, mova o MacSnap.app da pasta Aplicativos para o Lixo e remova a permissão em Acessibilidade e Itens de Início nos Ajustes do Sistema. Versões empacotadas mais recentes também incluem a opção de desinstalação direta na barra de menus."}}]}</script>
     <script type="application/json" id="site-copy">{"copySuccess": "Comando copiado. Você pode ler o script no GitHub antes de executar.", "copyFailure": "Não foi possível copiar o comando. Selecione o texto e copie manualmente.", "copied": "Copiado", "showLayouts": "Mostrar layouts de encaixe", "hideLayouts": "Recolher layouts de encaixe", "layoutSelected": "{label}. Demonstração ilustrativa dos layouts.", "splitValue": "{first}% para o editor, {second}% para docs"}</script>
@@ -193,13 +186,17 @@
             </div>
 
             <div class="native-menu">
-              <img
-                src="../assets/menu-native.png"
-                width="620"
-                height="874"
-                alt="Controles nativos do MacSnap na barra de menus com Quick Snap, barra de layouts, encaixe nas bordas, divisor pareado e o controle Hold Option to Snap Earlier."
-                fetchpriority="high"
-              />
+              <picture>
+                <source srcset="../assets/menu-native.avif" type="image/avif" />
+                <source srcset="../assets/menu-native.webp" type="image/webp" />
+                <img
+                  src="../assets/menu-native.png"
+                  width="620"
+                  height="874"
+                  alt="Controles nativos do MacSnap na barra de menus com Quick Snap, barra de layouts, encaixe nas bordas, divisor pareado e o controle Hold Option to Snap Earlier."
+                  fetchpriority="high"
+                />
+              </picture>
             </div>
           </div>
           <figcaption id="hero-caption" class="caption-4">

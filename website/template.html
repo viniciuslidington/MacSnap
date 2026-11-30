@@ -34,13 +34,6 @@
       type="font/woff2"
       crossorigin
     />
-    <link
-      rel="preload"
-      href="{{asset_prefix}}assets/fonts/geist-mono-latin.woff2"
-      as="font"
-      type="font/woff2"
-      crossorigin
-    />
     <link rel="stylesheet" href="{{asset_prefix}}styles.css" />
     <script type="application/ld+json">{{faq_jsonld}}</script>
     <script type="application/json" id="site-copy">{{runtime_json}}</script>
@@ -192,13 +185,17 @@
             </div>
 
             <div class="native-menu">
-              <img
-                src="{{asset_prefix}}assets/menu-native.png"
-                width="620"
-                height="874"
-                alt="{{copy.menu_native_alt}}"
-                fetchpriority="high"
-              />
+              <picture>
+                <source srcset="{{asset_prefix}}assets/menu-native.avif" type="image/avif" />
+                <source srcset="{{asset_prefix}}assets/menu-native.webp" type="image/webp" />
+                <img
+                  src="{{asset_prefix}}assets/menu-native.png"
+                  width="620"
+                  height="874"
+                  alt="{{copy.menu_native_alt}}"
+                  fetchpriority="high"
+                />
+              </picture>
             </div>
           </div>
           <figcaption id="hero-caption" class="caption-4">

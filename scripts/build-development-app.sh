@@ -4,9 +4,26 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_DIR"
 
+UNIVERSAL="${MACSNAP_UNIVERSAL:-0}"
+for arg in "$@"; do
+    case "$arg" in
+        --universal) UNIVERSAL=1 ;;
+        *)
+            printf 'Usage: %s [--universal]\n' "$0" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [ "$UNIVERSAL" = "1" ]; then
+    ARCH_FLAGS=(--arch arm64 --arch x86_64)
+else
+    ARCH_FLAGS=(--arch "$(uname -m)")
+fi
+
 swift test
-swift build -c release --arch arm64 --arch x86_64
-BUILD_DIR="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)"
+swift build -c release "${ARCH_FLAGS[@]}"
+BUILD_DIR="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)"
 TEST_ROOT="$(mktemp -d "$PROJECT_DIR/.build/manual-test.XXXXXX")"
 TEST_APP="$TEST_ROOT/MacSnap.app"
 
