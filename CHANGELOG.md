@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.12] - 2026-11-29
+
+### Changed
+
+- Added a `0.15s` `AXUIElementSetMessagingTimeout` guard across Accessibility calls (`0.35s` for frame writes) to prevent unresponsive target apps from stalling the main thread or causing macOS to disable the global event tap.
+- Coalesced high-frequency drag events (`leftMouseDragged`) in `GlobalEventMonitor`, filtered irrelevant modifier/ignored-drag events before `@MainActor` dispatch, and deduplicated steady-zone snap preview calculations and overlay updates.
+- Batched and short-TTL-cached window frame/size-limit AX attribute reads, display geometry (`ScreenService`), and WindowServer snapshots (`NativeWindowDiscovery`), with immediate invalidation on window moves, snaps, app switches, and display changes.
+- Replaced per-tick CPU bitmap drawing in `PreviewOverlayWindow` and `PairedResizeOverlayWindow` with GPU `CALayer` rendering, avoided redundant divider cursor-rect/overlay redraws during paired resizing, and skipped no-op window writes on release.
+- Reduced idle CPU wakeups by replacing continuous 2-second Accessibility polling with `DistributedNotificationCenter` observation and a `60s` tolerated backoff when healthy.
+- Reduced release binary size with `-dead_strip` and `strip -x`, replaced `/bin/ps` polling in `MacSnapUninstaller` with `Darwin` `libproc`, and improved landing page loading (`AVIF`/`WebP` hero image and layout-read scheduling).
+
 ## [1.0.11 — build 12] - 2026-11-02
 
 ### Added
