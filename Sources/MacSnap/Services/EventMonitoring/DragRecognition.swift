@@ -24,10 +24,12 @@ struct DragRecognition<Window> {
         case ignored
     }
 
+    static var resizeBorderInset: CGFloat { 4 }
+
     private var state: State = .idle
     private let movementThreshold: CGFloat = 14
     private let sizeTolerance: CGFloat = 4
-    private let resizeBorderInset: CGFloat = 4
+    private let resizeBorderInset: CGFloat = DragRecognition.resizeBorderInset
 
     var window: Window? {
         switch state {

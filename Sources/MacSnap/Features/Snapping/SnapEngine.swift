@@ -36,8 +36,8 @@ public final class SnapEngine: WindowSnappingProtocol {
     }
 
     public func previewRect(for window: WindowElement, to zone: SnapZone, on screen: NSScreen, forceExactSize: Bool) -> CGRect? {
-        let limits = window.sizeLimits
         guard window.isResizable else { return nil }
+        let limits = window.sizeLimits
         return placementRect(for: window, to: zone, on: screen, forceExactSize: forceExactSize, limits: limits)
     }
 
@@ -52,8 +52,12 @@ public final class SnapEngine: WindowSnappingProtocol {
 
     public func snapWindow(_ window: WindowElement, to zone: SnapZone, on screen: NSScreen, forceExactSize: Bool = false) {
         cancelPendingOperations()
-        guard window.isResizable,
-              let connected = screenService.screens.first(where: { $0.displayID == screen.displayID }) else { return }
+        guard window.isResizable else { return }
+        snapResizableWindow(window, to: zone, on: screen, forceExactSize: forceExactSize)
+    }
+
+    private func snapResizableWindow(_ window: WindowElement, to zone: SnapZone, on screen: NSScreen, forceExactSize: Bool) {
+        guard let connected = screenService.screens.first(where: { $0.displayID == screen.displayID }) else { return }
         guard let target = placementRect(for: window, to: zone, on: connected, forceExactSize: forceExactSize, limits: window.sizeLimits),
               window.setCocoaFrame(target, primaryScreenHeight: screenService.primaryScreenHeight) else { return }
         // Registration observes actual geometry, never recalculates an adaptive target or resizes a neighbor.
@@ -67,7 +71,8 @@ public final class SnapEngine: WindowSnappingProtocol {
         if let window, let zone {
             schedule(after: 0.03) { [weak self] in
                 guard let self, window.isResizable else { return }
-                self.snapWindow(window, to: zone, on: screen, forceExactSize: forceExactSize)
+                self.cancelPendingOperations()
+                self.snapResizableWindow(window, to: zone, on: screen, forceExactSize: forceExactSize)
                 self.scheduleRefresh(on: screen)
             }
         } else {

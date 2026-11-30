@@ -1,21 +1,33 @@
 import Cocoa
 import CoreGraphics
+import os
 
 /// Native event capture and presentation for window dragging.
 /// Gesture recognition and snap placement own their state behind separate interfaces.
 @MainActor
-public final class GlobalEventMonitor: EventMonitoringProtocol {
+public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringStatusReporting {
     public static let shared = GlobalEventMonitor()
+
+    private struct PreviewCacheKey: Equatable {
+        let zone: SnapZone
+        let displayID: CGDirectDisplayID
+        let isFromLayoutBar: Bool
+    }
 
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
     private var eventTapContext: EventTapContext?
     private var monitoringGeneration: UInt64 = 0
+    private var didLogTapCreationFailure = false
     private var recognition = DragRecognition<WindowElement>()
     private var activeZone: SnapZone?
     private var activeScreen: NSScreen?
     private var isZoneFromLayoutBar = false
+    private var cachedPreviewKey: PreviewCacheKey?
+    private var isShowingPreview = false
     private var lastDragPoint: CGPoint?
+
+    var isMonitoringActive: Bool { eventTap != nil }
 
     /// Used by application shutdown to avoid interrupting a window gesture.
     var hasActiveWindowInteraction: Bool { recognition.isDragging }
@@ -44,6 +56,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
                 snapLayoutBar.dismiss(animated: false)
                 snapEngine.cancelPendingOperations()
                 if isZoneFromLayoutBar { clearSnapSelection() }
+                else { cachedPreviewKey = nil }
             }
         }
     }
@@ -54,6 +67,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             if !isEdgeSnapEnabled {
                 snapEngine.cancelPendingOperations()
                 if !isZoneFromLayoutBar { clearSnapSelection() }
+                else { cachedPreviewKey = nil }
             }
         }
     }
@@ -92,7 +106,12 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         guard eventTap == nil else { return }
         resetDragInteraction()
         monitoringGeneration &+= 1
-        let context = EventTapContext(monitor: self, generation: monitoringGeneration)
+        let context = EventTapContext(
+            monitor: self,
+            generation: monitoringGeneration,
+            wantsFlagsChanged: isOptionSnapEnabled && recognition.window != nil,
+            isIgnoringDragUntilMouseUp: recognition.isIgnored
+        )
         eventTapContext = context
         let mask = (1 << CGEventType.leftMouseDragged.rawValue) | (1 << CGEventType.leftMouseUp.rawValue)
             | (1 << CGEventType.flagsChanged.rawValue)
@@ -103,8 +122,39 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             let generation = context.generation
             let flags = event.flags
             // Snapshot event-time coordinates and modifiers; do not retain CGEvent across the actor hop.
-            Task { @MainActor [weak monitor = context.monitor] in
-                monitor?.handleCapturedEvent(type: type, atAXPoint: point, flags: flags, generation: generation)
+            switch type {
+            case .leftMouseDragged:
+                if let epoch = context.enqueueDrag(axPoint: point, flags: flags) {
+                    Task { @MainActor [weak monitor = context.monitor, context] in
+                        monitor?.drainPendingDrag(context: context, expectedEpoch: epoch, generation: generation)
+                    }
+                }
+            case .leftMouseUp:
+                let flushedDrag = context.beginMouseUp()
+                Task { @MainActor [weak monitor = context.monitor] in
+                    monitor?.handleCapturedEvent(
+                        type: .leftMouseUp, flushedDrag: flushedDrag,
+                        atAXPoint: point, flags: flags, generation: generation
+                    )
+                }
+            case .flagsChanged:
+                let decision = context.beginFlagsChanged()
+                if decision.shouldDeliver {
+                    Task { @MainActor [weak monitor = context.monitor] in
+                        monitor?.handleCapturedEvent(
+                            type: .flagsChanged, flushedDrag: decision.flushedDrag,
+                            atAXPoint: point, flags: flags, generation: generation
+                        )
+                    }
+                }
+            default:
+                context.discardPendingDrag()
+                Task { @MainActor [weak monitor = context.monitor] in
+                    monitor?.handleCapturedEvent(
+                        type: type, flushedDrag: nil,
+                        atAXPoint: point, flags: flags, generation: generation
+                    )
+                }
             }
             return Unmanaged.passUnretained(event)
         }
@@ -115,7 +165,10 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         )
         guard let tap = eventTap else {
             eventTapContext = nil
-            print("[GlobalEventMonitor] Unable to create CGEventTap. Verify Accessibility permissions.")
+            if !didLogTapCreationFailure {
+                didLogTapCreationFailure = true
+                print("[GlobalEventMonitor] Unable to create CGEventTap. Verify Accessibility permissions.")
+            }
             return
         }
         guard let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0) else {
@@ -124,6 +177,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             eventTapContext = nil
             return
         }
+        didLogTapCreationFailure = false
         runLoopSource = source
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
@@ -133,6 +187,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
     public func stopMonitoring() {
         // Queued callbacks from the previous registration must not restart a stopped gesture.
         monitoringGeneration &+= 1
+        didLogTapCreationFailure = false
         resetDragInteraction()
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
@@ -144,16 +199,39 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         eventTapContext = nil
     }
 
-    private func handleCapturedEvent(type: CGEventType, atAXPoint point: CGPoint, flags: CGEventFlags, generation: UInt64) {
+    private func drainPendingDrag(context: EventTapContext, expectedEpoch: UInt64, generation: UInt64) {
+        while true {
+            guard generation == monitoringGeneration, eventTap != nil else { return }
+            guard let sample = context.takePendingDrag(expectedEpoch: expectedEpoch) else { return }
+            let cocoaPoint = ScreenGeometry.axPointToCocoa(
+                axPoint: sample.axPoint, primaryScreenHeight: screenService.primaryScreenHeight
+            )
+            handleEvent(type: .leftMouseDragged, atCocoaPoint: cocoaPoint, flags: sample.flags)
+        }
+    }
+
+    private func handleCapturedEvent(
+        type: CGEventType,
+        flushedDrag: EventTapContext.Sample?,
+        atAXPoint point: CGPoint,
+        flags: CGEventFlags,
+        generation: UInt64
+    ) {
         guard generation == monitoringGeneration, eventTap != nil else { return }
-        let cocoaPoint = ScreenGeometry.axPointToCocoa(
-            axPoint: point, primaryScreenHeight: screenService.primaryScreenHeight
-        )
+        let primaryHeight = screenService.primaryScreenHeight
+        if let flushedDrag {
+            let dragCocoaPoint = ScreenGeometry.axPointToCocoa(
+                axPoint: flushedDrag.axPoint, primaryScreenHeight: primaryHeight
+            )
+            handleEvent(type: .leftMouseDragged, atCocoaPoint: dragCocoaPoint, flags: flushedDrag.flags)
+        }
+        let cocoaPoint = ScreenGeometry.axPointToCocoa(axPoint: point, primaryScreenHeight: primaryHeight)
         handleEvent(type: type, atCocoaPoint: cocoaPoint, flags: flags)
     }
 
     /// Internal event seam: tests use the same gesture and placement path as native capture.
     func handleEvent(type: CGEventType, atCocoaPoint point: CGPoint, flags: CGEventFlags = []) {
+        defer { syncTapContextFlags() }
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
             resetDragInteraction(ignoringUntilRelease: recognition.window != nil || recognition.isIgnored)
             if let eventTap { CGEvent.tapEnable(tap: eventTap, enable: true) }
@@ -172,6 +250,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
                 resetDragInteraction()
             } else {
                 if isOptionSnapEnabled, recognition.isDragging, let lastDragPoint {
+                    cachedPreviewKey = nil
                     handleDrag(at: lastDragPoint, flags: flags)
                 }
                 handleRelease(at: point)
@@ -183,6 +262,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         let dragPoint: CGPoint
         if type == .flagsChanged {
             guard isOptionSnapEnabled, recognition.window != nil, let lastDragPoint else { return }
+            cachedPreviewKey = nil
             dragPoint = lastDragPoint
         } else if type == .leftMouseDragged {
             lastDragPoint = point
@@ -196,6 +276,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
     }
 
     private func handleDrag(at point: CGPoint, flags: CGEventFlags) {
+        guard !recognition.isIgnored else { return }
         guard let screen = screenService.screenContaining(point: point) else {
             resetDragInteraction(ignoringUntilRelease: true)
             return
@@ -211,12 +292,13 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             resetDragInteraction(ignoringUntilRelease: true)
             return
         }
-        if let window = recognition.window, !window.isResizable {
+        if hadCandidate, let window = recognition.window, !window.isResizable {
             resetDragInteraction(ignoringUntilRelease: true)
             return
         }
         if began {
             snapEngine.cancelPendingOperations()
+            cachedPreviewKey = nil
             if let window = recognition.window { pairingManager.unpairWindow(window) }
         }
         guard recognition.isDragging, let window = recognition.window else { return }
@@ -322,13 +404,21 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             self.activeScreen = screen
             self.isZoneFromLayoutBar = isFromLayoutBar
 
+            let cacheKey = PreviewCacheKey(zone: zone, displayID: screen.displayID, isFromLayoutBar: isFromLayoutBar)
+            if isShowingPreview, cachedPreviewKey == cacheKey {
+                return
+            }
+
             let targetRect = snapEngine.previewRect(
                 for: window, to: zone, on: screen, forceExactSize: isFromLayoutBar
             )
+            cachedPreviewKey = cacheKey
 
             if let targetRect {
+                isShowingPreview = true
                 self.previewOverlay.present(at: targetRect, animated: true)
             } else {
+                isShowingPreview = false
                 self.previewOverlay.dismiss()
             }
         } else {
@@ -349,11 +439,17 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
             window = focused
             frame = focusedFrame
         }
-        guard let window, window.isResizable,
-              let frame = frame ?? window.cocoaFrame(primaryScreenHeight: primaryHeight) else { return nil }
+        guard let window else { return nil }
+        let isOwnWindow = window.pid == ProcessInfo.processInfo.processIdentifier
+        guard !isOwnWindow,
+              let frame = frame ?? window.cocoaFrame(primaryScreenHeight: primaryHeight),
+              frame.insetBy(dx: DragRecognition<WindowElement>.resizeBorderInset,
+                            dy: DragRecognition<WindowElement>.resizeBorderInset).contains(point),
+              WindowElement.isPointInHeaderRegion(point, windowFrame: frame),
+              window.isResizable else { return nil }
         return .init(
             window: window, frame: frame, isDesktop: window.isDesktopWindow,
-            isOwnWindow: window.pid == ProcessInfo.processInfo.processIdentifier
+            isOwnWindow: false
         )
     }
 
@@ -386,6 +482,8 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         activeZone = nil
         activeScreen = nil
         isZoneFromLayoutBar = false
+        cachedPreviewKey = nil
+        isShowingPreview = false
         previewOverlay.dismiss()
     }
 
@@ -395,17 +493,111 @@ public final class GlobalEventMonitor: EventMonitoringProtocol {
         clearSnapSelection()
         snapLayoutBar.dismiss(animated: false)
         snapEngine.cancelPendingOperations()
+        syncTapContextFlags()
+    }
+
+    private func syncTapContextFlags() {
+        eventTapContext?.updateFilters(
+            wantsFlagsChanged: isOptionSnapEnabled && recognition.window != nil,
+            isIgnoringDragUntilMouseUp: recognition.isIgnored
+        )
     }
 }
 
 /// Owned by the monitor for exactly the lifetime of a tap registration.
-/// The callback borrows this immutable registration and captures only its values into the task.
-private final class EventTapContext {
+/// Coalesces high-frequency drag samples and filters ignored drags / irrelevant modifier events off-MainActor.
+private final class EventTapContext: @unchecked Sendable {
+    struct Sample: Sendable {
+        let axPoint: CGPoint
+        let flags: CGEventFlags
+    }
+
+    private struct State {
+        var pendingDrag: Sample?
+        var isDragDrainScheduled = false
+        var drainEpoch: UInt64 = 0
+        var wantsFlagsChanged: Bool
+        var isIgnoringDragUntilMouseUp: Bool
+    }
+
     weak var monitor: GlobalEventMonitor?
     let generation: UInt64
+    private let state: OSAllocatedUnfairLock<State>
 
-    init(monitor: GlobalEventMonitor, generation: UInt64) {
+    init(
+        monitor: GlobalEventMonitor,
+        generation: UInt64,
+        wantsFlagsChanged: Bool = false,
+        isIgnoringDragUntilMouseUp: Bool = false
+    ) {
         self.monitor = monitor
         self.generation = generation
+        self.state = OSAllocatedUnfairLock(
+            initialState: State(
+                wantsFlagsChanged: wantsFlagsChanged,
+                isIgnoringDragUntilMouseUp: isIgnoringDragUntilMouseUp
+            )
+        )
+    }
+
+    func updateFilters(wantsFlagsChanged: Bool, isIgnoringDragUntilMouseUp: Bool) {
+        state.withLock {
+            $0.wantsFlagsChanged = wantsFlagsChanged
+            $0.isIgnoringDragUntilMouseUp = isIgnoringDragUntilMouseUp
+        }
+    }
+
+    func enqueueDrag(axPoint: CGPoint, flags: CGEventFlags) -> UInt64? {
+        state.withLock {
+            guard !$0.isIgnoringDragUntilMouseUp else { return nil }
+            $0.pendingDrag = Sample(axPoint: axPoint, flags: flags)
+            guard !$0.isDragDrainScheduled else { return nil }
+            $0.isDragDrainScheduled = true
+            $0.drainEpoch &+= 1
+            return $0.drainEpoch
+        }
+    }
+
+    func takePendingDrag(expectedEpoch: UInt64) -> Sample? {
+        state.withLock {
+            guard $0.drainEpoch == expectedEpoch else { return nil }
+            guard let sample = $0.pendingDrag else {
+                $0.isDragDrainScheduled = false
+                return nil
+            }
+            $0.pendingDrag = nil
+            return sample
+        }
+    }
+
+    func beginMouseUp() -> Sample? {
+        state.withLock {
+            let pending = $0.pendingDrag
+            $0.pendingDrag = nil
+            $0.isDragDrainScheduled = false
+            $0.drainEpoch &+= 1
+            $0.isIgnoringDragUntilMouseUp = false
+            $0.wantsFlagsChanged = false
+            return pending
+        }
+    }
+
+    func beginFlagsChanged() -> (shouldDeliver: Bool, flushedDrag: Sample?) {
+        state.withLock {
+            guard $0.wantsFlagsChanged else { return (false, nil) }
+            let pending = $0.pendingDrag
+            $0.pendingDrag = nil
+            $0.isDragDrainScheduled = false
+            $0.drainEpoch &+= 1
+            return (true, pending)
+        }
+    }
+
+    func discardPendingDrag() {
+        state.withLock {
+            $0.pendingDrag = nil
+            $0.isDragDrainScheduled = false
+            $0.drainEpoch &+= 1
+        }
     }
 }

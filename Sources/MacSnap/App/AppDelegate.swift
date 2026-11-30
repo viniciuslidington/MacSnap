@@ -10,6 +10,7 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
     private var accessibilityMonitoring: AccessibilityMonitoringController?
     private var activationObserver: NSObjectProtocol?
     private var screenObserver: NSObjectProtocol?
+    private var pendingAutoDetect: (any ScheduledAction)?
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         print("[MacSnap] Starting application...")
@@ -29,10 +30,12 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let accessibilityMonitoring = AccessibilityMonitoringController(
             accessibility: accessibilityService, monitor: eventMonitor,
-            onPermissionChanged: { granted in
+            onPermissionChanged: { [weak self] granted in
                 if granted {
-                    PairedResizeManager.shared.autoDetectAdjacentWindows()
+                    self?.scheduleAutoDetectAdjacentWindows()
                 } else {
+                    self?.pendingAutoDetect?.cancel()
+                    self?.pendingAutoDetect = nil
                     PairedResizeManager.shared.clearPairing()
                     print("[MacSnap] Effective Accessibility permission is missing. Renew MacSnap's authorization in System Settings; an older build's entry may still be enabled.")
                 }
@@ -52,9 +55,10 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         ) { [weak self] notif in
             guard let app = notif.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication else { return }
             Task { @MainActor in
-                self?.accessibilityMonitoring?.refresh()
+                guard let self else { return }
+                self.accessibilityMonitoring?.refresh()
                 PairedResizeManager.shared.handleApplicationActivated(app)
-                PairedResizeManager.shared.autoDetectAdjacentWindows()
+                self.scheduleAutoDetectAdjacentWindows()
             }
         }
 
@@ -68,7 +72,17 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         print("[MacSnap] Application started; window monitoring follows effective Accessibility permission.")
     }
 
+    private func scheduleAutoDetectAdjacentWindows(delay: TimeInterval = 0.1) {
+        pendingAutoDetect?.cancel()
+        pendingAutoDetect = MainActorScheduler.shared.schedule(after: delay, tolerance: 0.02) { [weak self] in
+            self?.pendingAutoDetect = nil
+            PairedResizeManager.shared.autoDetectAdjacentWindows()
+        }
+    }
+
     public func applicationWillTerminate(_ notification: Notification) {
+        pendingAutoDetect?.cancel()
+        pendingAutoDetect = nil
         if let activationObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(activationObserver)
             self.activationObserver = nil

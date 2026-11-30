@@ -419,12 +419,50 @@ struct GlobalEventMonitorIntegrationTests {
         }
         #expect(preview.isVisible)
         f.engine.suppressPreview = true
+        let bottomEdge = CGPoint(x: f.screen.visibleFrame.midX, y: f.screen.visibleFrame.minY + 1)
         await withCompletedAppKitAnimations {
-            f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.edge)
+            f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: bottomEdge)
         }
         #expect(!preview.isVisible)
-        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: f.edge)
-        #expect(f.engine.drops.last?.zone == f.edgeZone)
+        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: bottomEdge)
+        #expect(f.engine.drops.last?.zone == .bottomHalf)
+    }
+
+    @Test func steadyZoneDeduplicatesPreviewRectAndResetsOnTransition() throws {
+        let f = try MonitorFixture()
+        defer { f.cleanUp() }
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.start)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.edge)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: CGPoint(x: f.edge.x, y: f.edge.y + 4))
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: CGPoint(x: f.edge.x, y: f.edge.y + 8))
+        #expect(f.engine.previews == [f.edgeZone])
+
+        // Moving back to open screen clears selection and invalidates cache.
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.start)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.edge)
+        #expect(f.engine.previews == [f.edgeZone, f.edgeZone])
+
+        // Moving directly to another zone recomputes preview once.
+        let bottomEdge = CGPoint(x: f.screen.visibleFrame.midX, y: f.screen.visibleFrame.minY + 1)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: bottomEdge)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: CGPoint(x: bottomEdge.x + 5, y: bottomEdge.y))
+        #expect(f.engine.previews == [f.edgeZone, f.edgeZone, .bottomHalf])
+        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: bottomEdge)
+    }
+
+    @Test func nonHeaderDragSkipsResizabilityQuery() throws {
+        let f = try MonitorFixture()
+        defer { f.cleanUp() }
+        let beforeBody = f.frames.resizableReads
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.body)
+        #expect(f.frames.resizableReads == beforeBody)
+        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: f.body)
+
+        // Header drag still checks resizability once for candidate admission.
+        let beforeHeader = f.frames.resizableReads
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.start)
+        #expect(f.frames.resizableReads == beforeHeader + 1)
+        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: f.start)
     }
 
     @Test func quarterToMaximizeAcrossLayoutGapKeepsPreviewAndDropInSync() async throws {
@@ -739,7 +777,9 @@ private final class MonitorTestFrameAccess: WindowFrameAccess, @unchecked Sendab
     private let lock = NSLock()
     private var fullScreen = false
     private var resizable = true
+    private var resizableReadCount = 0
     init(frame: CGRect) { self.storedFrame = frame }
+    var resizableReads: Int { lock.withLock { resizableReadCount } }
     var frame: CGRect? {
         get { lock.withLock { storedFrame } }
         set { lock.withLock { storedFrame = newValue } }
@@ -749,7 +789,12 @@ private final class MonitorTestFrameAccess: WindowFrameAccess, @unchecked Sendab
         set { lock.withLock { fullScreen = newValue } }
     }
     var isResizable: Bool {
-        get { lock.withLock { resizable } }
+        get {
+            lock.withLock {
+                resizableReadCount += 1
+                return resizable
+            }
+        }
         set { lock.withLock { resizable = newValue } }
     }
     func setFrame(_ frame: CGRect) -> Bool { false }

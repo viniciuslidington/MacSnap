@@ -78,6 +78,41 @@ struct AccessibilityMonitoringControllerTests {
         #expect(f.monitor.attempts == 2)
         #expect(f.clock.pendingCount == 1)
     }
+
+    @Test func pollsSlowlyWithToleranceWhenActiveAndFastWhileRecovering() {
+        let ungranted = MonitoringFixture(granted: false)
+        ungranted.controller.start()
+        #expect(ungranted.clock.scheduledDelays.last?.delay == 2.0)
+
+        let failedTap = MonitoringFixture(granted: true)
+        failedTap.monitor.failuresRemaining = 1
+        failedTap.controller.start()
+        #expect(failedTap.clock.scheduledDelays.last?.delay == 2.0)
+        failedTap.clock.advance()
+        #expect(failedTap.monitor.isActive)
+        #expect(failedTap.clock.scheduledDelays.last?.delay == 60.0)
+        #expect(failedTap.clock.scheduledDelays.last?.tolerance == 10.0)
+    }
+
+    @Test func distributedAccessibilityNotificationRefreshesAndStopsObserverOnStop() async {
+        let f = MonitoringFixture(granted: false)
+        f.controller.start()
+        #expect(!f.monitor.isActive)
+        #expect(f.clock.scheduledDelays.last?.delay == 2.0)
+
+        f.access.granted = true
+        f.distributedCenter.post(name: NSNotification.Name("com.apple.accessibility.api"), object: nil)
+        await Task.yield()
+        #expect(f.monitor.isActive)
+        #expect(f.clock.scheduledDelays.last?.delay == 60.0)
+
+        f.controller.stop()
+        f.access.granted = true
+        let attemptsAtStop = f.monitor.attempts
+        f.distributedCenter.post(name: NSNotification.Name("com.apple.accessibility.api"), object: nil)
+        await Task.yield()
+        #expect(f.monitor.attempts == attemptsAtStop)
+    }
 }
 
 @MainActor
@@ -85,6 +120,7 @@ private final class MonitoringFixture {
     let access: MonitoringAccess
     let monitor = RecoveringMonitor()
     let clock = MonitoringClock()
+    let distributedCenter = NotificationCenter()
     let changes = PermissionChanges()
     let controller: AccessibilityMonitoringController
 
@@ -93,6 +129,7 @@ private final class MonitoringFixture {
         let changes = self.changes
         controller = AccessibilityMonitoringController(
             accessibility: access, monitor: monitor, scheduler: clock,
+            distributedNotificationCenter: distributedCenter,
             onPermissionChanged: { changes.values.append($0) }
         )
     }
@@ -121,11 +158,12 @@ private final class MonitoringAccess: AccessibilityServiceProtocol, @unchecked S
 }
 
 @MainActor
-private final class RecoveringMonitor: EventMonitoringProtocol {
+private final class RecoveringMonitor: EventMonitoringStatusReporting {
     var attempts = 0
     var stops = 0
     var failuresRemaining = 0
     var isActive = false
+    var isMonitoringActive: Bool { isActive }
     func startMonitoring() {
         attempts += 1
         if failuresRemaining > 0 { failuresRemaining -= 1; return }
@@ -137,8 +175,13 @@ private final class RecoveringMonitor: EventMonitoringProtocol {
 @MainActor
 private final class MonitoringClock: ActionScheduling {
     private var pending: [MonitoringAction] = []
+    private(set) var scheduledDelays: [(delay: TimeInterval, tolerance: TimeInterval?)] = []
     var pendingCount: Int { pending.count }
     func schedule(after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) -> any ScheduledAction {
+        schedule(after: delay, tolerance: nil, action)
+    }
+    func schedule(after delay: TimeInterval, tolerance: TimeInterval?, _ action: @escaping @MainActor () -> Void) -> any ScheduledAction {
+        scheduledDelays.append((delay, tolerance))
         let job = MonitoringAction(action: action)
         pending.append(job)
         return job
