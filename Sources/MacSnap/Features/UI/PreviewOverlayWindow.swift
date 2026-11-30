@@ -23,7 +23,7 @@ public final class PreviewOverlayWindow: NSWindow {
         // Below SnapLayoutBarWindow so layout cards remain on top of the preview
         self.level = NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 5)
         self.ignoresMouseEvents = true
-        self.hasShadow = true
+        self.hasShadow = false
         self.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
 
         self.contentView = previewView
@@ -110,9 +110,6 @@ final class PreviewContentView: NSView {
         visualEffectView.alphaValue = 0.80
         addSubview(visualEffectView)
 
-        canvasView.onDraw = { [weak self] dirtyRect in
-            self?.drawGlassOverlay(in: dirtyRect)
-        }
         addSubview(canvasView)
     }
 
@@ -121,55 +118,78 @@ final class PreviewContentView: NSView {
         let innerRect = bounds.insetBy(dx: margin, dy: margin)
         visualEffectView.frame = innerRect
         canvasView.frame = bounds
-        canvasView.needsDisplay = true
-    }
-
-    func drawGlassOverlay(in dirtyRect: NSRect) {
-        let innerRect = bounds.insetBy(dx: margin, dy: margin)
-        guard innerRect.width > 0 && innerRect.height > 0 else { return }
-
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-        let path = NSBezierPath(roundedRect: innerRect, xRadius: cornerRadius, yRadius: cornerRadius)
-
-        // 1. Light translucent frosted background (Apple Glass UI)
-        let glassFillColor = isDark
-            ? NSColor(white: 1.0, alpha: 0.06)
-            : NSColor(white: 1.0, alpha: 0.10)
-        glassFillColor.setFill()
-        path.fill()
-
-        // 2. Luminous outer specular rim
-        let outerRimColor = isDark
-            ? NSColor(white: 1.0, alpha: 0.45)
-            : NSColor(white: 0.20, alpha: 0.28)
-        outerRimColor.setStroke()
-        path.lineWidth = 1.4
-        path.stroke()
-
-        // 3. Inner specular light glow for a refined glass finish
-        let innerGlowRect = innerRect.insetBy(dx: 1.5, dy: 1.5)
-        if innerGlowRect.width > 0 && innerGlowRect.height > 0 {
-            let innerPath = NSBezierPath(
-                roundedRect: innerGlowRect,
-                xRadius: max(0, cornerRadius - 1.5),
-                yRadius: max(0, cornerRadius - 1.5)
-            )
-            let innerGlowColor = isDark
-                ? NSColor(white: 1.0, alpha: 0.12)
-                : NSColor(white: 1.0, alpha: 0.35)
-            innerGlowColor.setStroke()
-            innerPath.lineWidth = 0.8
-            innerPath.stroke()
-        }
     }
 }
 
-/// Canvas overlay for drawing the borders and specular glow on top of NSVisualEffectView.
+/// GPU-backed CALayer overlay for borders and specular glow on top of NSVisualEffectView.
 final class PreviewOverlayCanvasView: NSView {
-    var onDraw: ((NSRect) -> Void)?
+    private let margin: CGFloat = 8.0
+    private let cornerRadius: CGFloat = 16.0
+    private let outerLayer = CALayer()
+    private let innerGlowLayer = CALayer()
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        onDraw?(dirtyRect)
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setupLayers()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupLayers()
+    }
+
+    private func setupLayers() {
+        wantsLayer = true
+        outerLayer.cornerRadius = cornerRadius
+        outerLayer.borderWidth = 1.4
+        innerGlowLayer.cornerRadius = max(0, cornerRadius - 1.5)
+        innerGlowLayer.borderWidth = 0.8
+        layer?.addSublayer(outerLayer)
+        layer?.addSublayer(innerGlowLayer)
+        updateColors()
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let innerRect = bounds.insetBy(dx: margin, dy: margin)
+        let hasInner = innerRect.width > 0 && innerRect.height > 0
+        outerLayer.isHidden = !hasInner
+        if hasInner {
+            outerLayer.frame = innerRect
+            let glowRect = innerRect.insetBy(dx: 1.5, dy: 1.5)
+            let hasGlow = glowRect.width > 0 && glowRect.height > 0
+            innerGlowLayer.isHidden = !hasGlow
+            if hasGlow {
+                innerGlowLayer.frame = glowRect
+            }
+        } else {
+            innerGlowLayer.isHidden = true
+        }
+        CATransaction.commit()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
+    }
+
+    private func updateColors() {
+        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            outerLayer.backgroundColor = (isDark
+                ? NSColor(white: 1.0, alpha: 0.06)
+                : NSColor(white: 1.0, alpha: 0.10)).cgColor
+            outerLayer.borderColor = (isDark
+                ? NSColor(white: 1.0, alpha: 0.45)
+                : NSColor(white: 0.20, alpha: 0.28)).cgColor
+            innerGlowLayer.borderColor = (isDark
+                ? NSColor(white: 1.0, alpha: 0.12)
+                : NSColor(white: 1.0, alpha: 0.35)).cgColor
+            CATransaction.commit()
+        }
     }
 }

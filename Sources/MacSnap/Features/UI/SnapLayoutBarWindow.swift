@@ -56,37 +56,47 @@ public final class SnapLayoutBarWindow: NSPanel {
         if self.isVisible && screenChanged {
             // Smooth transition between monitors: repositions at top of new monitor under cursor
             if animated {
-                NSAnimationContext.runAnimationGroup { context in
+                NSAnimationContext.runAnimationGroup({ context in
                     context.duration = 0.16
                     context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                     self.animator().setFrame(targetFrame, display: true)
-                }
+                }, completionHandler: { [weak self] in
+                    DispatchQueue.main.async { self?.invalidateShadow() }
+                })
             } else {
                 self.setFrame(targetFrame, display: true)
+                barView.layoutSubtreeIfNeeded()
+                self.invalidateShadow()
             }
         } else if !self.isVisible {
             if animated {
                 let startY = visible.origin.y + visible.height + 10.0
                 self.setFrame(CGRect(x: x, y: startY, width: pillW, height: pillH), display: true)
+                barView.layoutSubtreeIfNeeded()
                 self.alphaValue = 0.0
                 self.orderFrontRegardless()
 
-                NSAnimationContext.runAnimationGroup { context in
+                NSAnimationContext.runAnimationGroup({ context in
                     context.duration = 0.18
                     context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                     self.animator().setFrame(targetFrame, display: true)
                     self.animator().alphaValue = 1.0
-                }
+                }, completionHandler: { [weak self] in
+                    DispatchQueue.main.async { self?.invalidateShadow() }
+                })
             } else {
                 self.setFrame(targetFrame, display: true)
+                barView.layoutSubtreeIfNeeded()
                 self.alphaValue = 1.0
                 self.orderFrontRegardless()
+                self.invalidateShadow()
             }
         } else {
             self.setFrame(targetFrame, display: true)
+            barView.layoutSubtreeIfNeeded()
             self.alphaValue = 1.0
+            self.invalidateShadow()
         }
-        self.invalidateShadow()
     }
 
     /// Smoothly expands from the pill into the full layout bar upon detecting hover.
@@ -106,15 +116,18 @@ public final class SnapLayoutBarWindow: NSPanel {
         let targetFrame = CGRect(x: x, y: targetY, width: barWidth, height: barHeight)
 
         if animated {
-            NSAnimationContext.runAnimationGroup { context in
+            NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.20
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 self.animator().setFrame(targetFrame, display: true)
-            }
+            }, completionHandler: { [weak self] in
+                DispatchQueue.main.async { self?.invalidateShadow() }
+            })
         } else {
             self.setFrame(targetFrame, display: true)
+            barView.layoutSubtreeIfNeeded()
+            self.invalidateShadow()
         }
-        self.invalidateShadow()
     }
 
     /// Smoothly collapses the layout bar back into compact pill mode.
@@ -132,15 +145,18 @@ public final class SnapLayoutBarWindow: NSPanel {
         let targetFrame = CGRect(x: x, y: targetY, width: pillW, height: pillH)
 
         if animated {
-            NSAnimationContext.runAnimationGroup { context in
+            NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.18
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 self.animator().setFrame(targetFrame, display: true)
-            }
+            }, completionHandler: { [weak self] in
+                DispatchQueue.main.async { self?.invalidateShadow() }
+            })
         } else {
             self.setFrame(targetFrame, display: true)
+            barView.layoutSubtreeIfNeeded()
+            self.invalidateShadow()
         }
-        self.invalidateShadow()
     }
 
     /// Directly displays in expanded mode (maintained for backwards compatibility and tests).
@@ -165,32 +181,40 @@ public final class SnapLayoutBarWindow: NSPanel {
             if animated {
                 let startY = visible.origin.y + visible.height + 20.0
                 self.setFrame(CGRect(x: x, y: startY, width: barWidth, height: barHeight), display: true)
+                barView.layoutSubtreeIfNeeded()
                 self.alphaValue = 0.0
                 self.orderFrontRegardless()
 
-                NSAnimationContext.runAnimationGroup { context in
+                NSAnimationContext.runAnimationGroup({ context in
                     context.duration = 0.20
                     context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                     self.animator().setFrame(targetFrame, display: true)
                     self.animator().alphaValue = 1.0
-                }
+                }, completionHandler: { [weak self] in
+                    DispatchQueue.main.async { self?.invalidateShadow() }
+                })
             } else {
                 self.setFrame(targetFrame, display: true)
+                barView.layoutSubtreeIfNeeded()
                 self.alphaValue = 1.0
                 self.orderFrontRegardless()
+                self.invalidateShadow()
             }
         } else {
             if animated {
-                NSAnimationContext.runAnimationGroup { context in
+                NSAnimationContext.runAnimationGroup({ context in
                     context.duration = 0.20
                     context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                     self.animator().setFrame(targetFrame, display: true)
-                }
+                }, completionHandler: { [weak self] in
+                    DispatchQueue.main.async { self?.invalidateShadow() }
+                })
             } else {
                 self.setFrame(targetFrame, display: true)
+                barView.layoutSubtreeIfNeeded()
+                self.invalidateShadow()
             }
         }
-        self.invalidateShadow()
     }
 
     /// Dismisses the bar or pill with smooth animation.
@@ -275,6 +299,7 @@ final class SnapLayoutBarView: NSView {
 
     var presentationState: BarPresentationState = .hidden {
         didSet {
+            guard presentationState != oldValue else { return }
             let cr: CGFloat = (presentationState == .pill) ? 12.0 : 16.0
             layer?.cornerRadius = cr
             visualEffectView.layer?.cornerRadius = cr
@@ -285,6 +310,7 @@ final class SnapLayoutBarView: NSView {
 
     var isPortrait: Bool = false {
         didSet {
+            guard isPortrait != oldValue else { return }
             rebuildSlots()
             canvasView.needsDisplay = true
         }
@@ -295,6 +321,9 @@ final class SnapLayoutBarView: NSView {
     private var cards: [LayoutCard] = []
     private var slots: [LayoutSlot] = []
     private var hoveredSlotID: Int?
+    private var lastLayoutSize: CGSize = .zero
+    private var lastLayoutState: BarPresentationState = .hidden
+    private var lastLayoutPortrait: Bool = false
 
     var currentlyHoveredSlotID: Int? {
         hoveredSlotID
@@ -346,15 +375,19 @@ final class SnapLayoutBarView: NSView {
         let cr: CGFloat = (presentationState == .pill) ? 12.0 : 16.0
         layer?.cornerRadius = cr
         visualEffectView.layer?.cornerRadius = cr
-        rebuildSlots()
-        canvasView.needsDisplay = true
+        if bounds.size != lastLayoutSize || presentationState != lastLayoutState || isPortrait != lastLayoutPortrait {
+            lastLayoutSize = bounds.size
+            lastLayoutState = presentationState
+            lastLayoutPortrait = isPortrait
+            rebuildSlots()
+            canvasView.needsDisplay = true
+        }
     }
 
     func resetHover() {
-        if hoveredSlotID != nil {
-            hoveredSlotID = nil
-            canvasView.needsDisplay = true
-        }
+        guard let oldID = hoveredSlotID else { return }
+        hoveredSlotID = nil
+        invalidateHoverChange(from: oldID, to: nil)
     }
 
     func updateHover(at point: CGPoint) -> SnapZone? {
@@ -363,23 +396,45 @@ final class SnapLayoutBarView: NSView {
         for slot in slots {
             if slot.rect.contains(point) {
                 if hoveredSlotID != slot.id {
+                    let oldID = hoveredSlotID
                     hoveredSlotID = slot.id
-                    canvasView.needsDisplay = true
+                    invalidateHoverChange(from: oldID, to: slot.id)
                 }
                 return slot.zone
             }
         }
 
-        if hoveredSlotID != nil {
+        if let oldID = hoveredSlotID {
             hoveredSlotID = nil
-            canvasView.needsDisplay = true
+            invalidateHoverChange(from: oldID, to: nil)
         }
         return nil
     }
 
-    override func resizeSubviews(withOldSize oldSize: NSSize) {
-        super.resizeSubviews(withOldSize: oldSize)
-        rebuildSlots()
+    private func slotDirtyRect(for slotID: Int?) -> CGRect? {
+        guard let slotID else { return nil }
+        let slot: LayoutSlot?
+        if slotID >= 0 && slotID < slots.count && slots[slotID].id == slotID {
+            slot = slots[slotID]
+        } else {
+            slot = slots.first(where: { $0.id == slotID })
+        }
+        return slot?.rect.insetBy(dx: -2.0, dy: -2.0)
+    }
+
+    private func invalidateHoverChange(from oldID: Int?, to newID: Int?) {
+        let oldRect = slotDirtyRect(for: oldID)
+        let newRect = slotDirtyRect(for: newID)
+        switch (oldRect, newRect) {
+        case let (o?, n?):
+            canvasView.setNeedsDisplay(o.union(n))
+        case let (o?, nil):
+            canvasView.setNeedsDisplay(o)
+        case let (nil, n?):
+            canvasView.setNeedsDisplay(n)
+        case (nil, nil):
+            break
+        }
     }
 
     func rebuildSlots() {
@@ -629,7 +684,7 @@ final class SnapLayoutBarView: NSView {
         bgPath.stroke()
 
         // 2. Draw each CARD (bounded screen thumbnail with subtle background and rim)
-        for card in cards {
+        for card in cards where card.rect.insetBy(dx: -2.0, dy: -2.0).intersects(dirtyRect) {
             let cardPath = NSBezierPath(roundedRect: card.rect, xRadius: 8, yRadius: 8)
             let cardTint = isDark
                 ? NSColor(white: 1.0, alpha: 0.04)
@@ -646,7 +701,7 @@ final class SnapLayoutBarView: NSView {
         }
 
         // 3. Draw each geometric SLOT without text clutter
-        for slot in slots {
+        for slot in slots where slot.rect.insetBy(dx: -2.0, dy: -2.0).intersects(dirtyRect) {
             let isHovered = (slot.id == hoveredSlotID)
             let slotPath = NSBezierPath(roundedRect: slot.rect, xRadius: 5, yRadius: 5)
 

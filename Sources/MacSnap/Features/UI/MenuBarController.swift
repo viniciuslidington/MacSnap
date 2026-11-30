@@ -116,12 +116,16 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.minimumWidth = Self.menuWidth
         menu.autoenablesItems = false
 
+        let isMaster = eventMonitor.isMasterEnabled
+        let isGranted = accessibilityService.isAccessibilityGranted(promptIfNeeded: false)
+        let isLaunchAtLogin = isLoginItemEnabled()
+
         // 1. Control Center Header (App Badge, Title, Active/Paused Pill, Accessibility Status & Master NSSwitch)
         let headerItem = NSMenuItem()
         let header = MenuHeaderView(
             width: Self.menuWidth,
-            isMasterEnabled: eventMonitor.isMasterEnabled,
-            isAccessibilityGranted: accessibilityService.isAccessibilityGranted(promptIfNeeded: false),
+            isMasterEnabled: isMaster,
+            isAccessibilityGranted: isGranted,
             onMasterToggle: { [weak self] isEnabled in
                 self?.setMasterEnabled(isEnabled)
             },
@@ -145,6 +149,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
                 self?.snapEngine.snapFocusedWindow(to: zone)
             }
         )
+        quickSnap.setEnabledState(isMaster)
         quickSnapItem.view = quickSnap
         self.quickSnapView = quickSnap
         menu.addItem(quickSnapItem)
@@ -154,6 +159,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         let horizontalParentItem = NSMenuItem(title: "Horizontal Layouts", action: nil, keyEquivalent: "")
         horizontalParentItem.image = makeLayoutIcon(isHorizontal: true)
         horizontalParentItem.submenu = horizontalMenu
+        horizontalParentItem.isEnabled = isMaster
         self.horizontalMenuItem = horizontalParentItem
         menu.addItem(horizontalParentItem)
 
@@ -162,6 +168,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         let verticalParentItem = NSMenuItem(title: "Vertical Layouts", action: nil, keyEquivalent: "")
         verticalParentItem.image = makeLayoutIcon(isHorizontal: false)
         verticalParentItem.submenu = verticalMenu
+        verticalParentItem.isEnabled = isMaster
         self.verticalMenuItem = verticalParentItem
         menu.addItem(verticalParentItem)
 
@@ -171,6 +178,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         let controllersItem = NSMenuItem()
         let controllers = ControllersSectionView(
             width: Self.menuWidth,
+            isMasterEnabled: isMaster,
             isTopBarEnabled: eventMonitor.isTopSnapBarEnabled,
             isEdgeSnapEnabled: eventMonitor.isEdgeSnapEnabled,
             isDividerEnabled: pairingManager.isDividerEnabled,
@@ -215,7 +223,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
             .map { "MacSnap v\($0)" } ?? "MacSnap Development"
         let footer = MenuFooterSectionView(
             width: Self.menuWidth,
-            isLaunchAtLogin: isLoginItemEnabled(),
+            isLaunchAtLogin: isLaunchAtLogin,
             versionText: versionText,
             onToggleLaunchAtLogin: { [weak self] _ in
                 self?.toggleLaunchAtLogin()
@@ -230,7 +238,8 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         menu.addItem(footerItem)
 
         statusItem?.menu = menu
-        refreshMenuState()
+        refreshUpdateState()
+        statusItem?.button?.alphaValue = isMaster ? 1.0 : 0.45
     }
 
     private func refreshMenuState() {
@@ -746,6 +755,7 @@ private final class QuickSnapTileButton: NSView {
     }
 
     func resetHoverState() {
+        guard isHovered else { return }
         isHovered = false
         needsDisplay = true
     }
@@ -833,6 +843,7 @@ private final class ControllersSectionView: NSView {
 
     init(
         width: CGFloat,
+        isMasterEnabled: Bool,
         isTopBarEnabled: Bool,
         isEdgeSnapEnabled: Bool,
         isDividerEnabled: Bool,
@@ -923,7 +934,7 @@ private final class ControllersSectionView: NSView {
         self.clearButton = clearBtn
 
         updateState(
-            isMasterEnabled: true,
+            isMasterEnabled: isMasterEnabled,
             isTopBarEnabled: isTopBarEnabled,
             isEdgeSnapEnabled: isEdgeSnapEnabled,
             isDividerEnabled: isDividerEnabled,
@@ -1158,6 +1169,7 @@ private final class ActionPillButton: NSView {
     }
 
     func resetHoverState() {
+        guard isHovered else { return }
         isHovered = false
         needsDisplay = true
     }

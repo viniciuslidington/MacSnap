@@ -126,6 +126,8 @@ public final class PairedResizeOverlayWindow: NSPanel {
 final class PairedResizeOverlayContentView: NSView {
     let firstPanel = PairedBlurPanel()
     let secondPanel = PairedBlurPanel()
+    private var lastFirstFrame: CGRect?
+    private var lastSecondFrame: CGRect?
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
@@ -156,11 +158,17 @@ final class PairedResizeOverlayContentView: NSView {
         let insetFirst = firstRect.insetBy(dx: margin, dy: margin)
         let insetSecond = secondRect.insetBy(dx: margin, dy: margin)
 
-        firstPanel.frame = (insetFirst.width > 0 && insetFirst.height > 0) ? insetFirst : .zero
-        secondPanel.frame = (insetSecond.width > 0 && insetSecond.height > 0) ? insetSecond : .zero
+        let targetFirst = (insetFirst.width > 0 && insetFirst.height > 0) ? insetFirst : .zero
+        let targetSecond = (insetSecond.width > 0 && insetSecond.height > 0) ? insetSecond : .zero
 
-        firstPanel.needsDisplay = true
-        secondPanel.needsDisplay = true
+        if targetFirst != lastFirstFrame {
+            lastFirstFrame = targetFirst
+            firstPanel.frame = targetFirst
+        }
+        if targetSecond != lastSecondFrame {
+            lastSecondFrame = targetSecond
+            secondPanel.frame = targetSecond
+        }
     }
 }
 
@@ -196,9 +204,6 @@ final class PairedBlurPanel: NSView {
         visualEffectView.alphaValue = 1.0
         addSubview(visualEffectView)
 
-        canvasView.onDraw = { [weak self] rect in
-            self?.drawOverlay(in: rect)
-        }
         addSubview(canvasView)
 
         // Center app icon
@@ -248,43 +253,6 @@ final class PairedBlurPanel: NSView {
         iconImageView.frame = CGRect(x: iconX, y: startY + labelHeight + spacing, width: iconSize, height: iconSize)
     }
 
-    private func drawOverlay(in dirtyRect: NSRect) {
-        guard bounds.width > 0 && bounds.height > 0 else { return }
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-
-        let bgPath = NSBezierPath(roundedRect: bounds, xRadius: cornerRadius, yRadius: cornerRadius)
-
-        // Frosted glass tint with high diffusion: completely obscures background text and broken UI
-        // while maintaining authentic translucent Apple Glass depth
-        let tint = isDark
-            ? NSColor(white: 0.14, alpha: 0.68)
-            : NSColor(white: 0.94, alpha: 0.72)
-        tint.setFill()
-        bgPath.fill()
-
-        // Luminous high-definition outer rim
-        let rimColor = isDark
-            ? NSColor(white: 1.0, alpha: 0.28)
-            : NSColor(white: 0.0, alpha: 0.18)
-        rimColor.setStroke()
-        bgPath.lineWidth = 1.0
-        bgPath.stroke()
-
-        // Top specular reflection line
-        if bounds.height > 20 && bounds.width > 32 {
-            let topHighlightPath = NSBezierPath()
-            let highlightY = bounds.maxY - 1.5
-            topHighlightPath.move(to: CGPoint(x: bounds.minX + 16, y: highlightY))
-            topHighlightPath.line(to: CGPoint(x: bounds.maxX - 16, y: highlightY))
-            let highlightColor = isDark
-                ? NSColor(white: 1.0, alpha: 0.40)
-                : NSColor(white: 1.0, alpha: 0.75)
-            highlightColor.setStroke()
-            topHighlightPath.lineWidth = 1.0
-            topHighlightPath.stroke()
-        }
-    }
-
     private func createDropShadow(radius: CGFloat, opacity: Float) -> NSShadow {
         let shadow = NSShadow()
         shadow.shadowColor = NSColor.black.withAlphaComponent(CGFloat(opacity))
@@ -294,12 +262,68 @@ final class PairedBlurPanel: NSView {
     }
 }
 
-/// Canvas overlay for custom drawing on top of NSVisualEffectView.
+/// GPU-backed CALayer overlay for frosted glass tint, rim border, and top specular reflection.
 final class PairedBlurCanvasView: NSView {
-    var onDraw: ((NSRect) -> Void)?
+    private let cornerRadius: CGFloat = 14.0
+    private let topHighlightLayer = CALayer()
 
-    override func draw(_ dirtyRect: NSRect) {
-        super.draw(dirtyRect)
-        onDraw?(dirtyRect)
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setupLayers()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setupLayers()
+    }
+
+    private func setupLayers() {
+        wantsLayer = true
+        layer?.cornerRadius = cornerRadius
+        layer?.masksToBounds = true
+        layer?.borderWidth = 1.0
+        layer?.addSublayer(topHighlightLayer)
+        updateColors()
+    }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        let b = bounds
+        let showHighlight = b.height > 20 && b.width > 32
+        topHighlightLayer.isHidden = !showHighlight
+        if showHighlight {
+            topHighlightLayer.frame = CGRect(
+                x: 16.0,
+                y: b.height - 2.0,
+                width: max(0, b.width - 32.0),
+                height: 1.0
+            )
+        }
+        CATransaction.commit()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateColors()
+    }
+
+    private func updateColors() {
+        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer?.backgroundColor = (isDark
+                ? NSColor(white: 0.14, alpha: 0.68)
+                : NSColor(white: 0.94, alpha: 0.72)).cgColor
+            layer?.borderColor = (isDark
+                ? NSColor(white: 1.0, alpha: 0.28)
+                : NSColor(white: 0.0, alpha: 0.18)).cgColor
+            topHighlightLayer.backgroundColor = (isDark
+                ? NSColor(white: 1.0, alpha: 0.40)
+                : NSColor(white: 1.0, alpha: 0.75)).cgColor
+            CATransaction.commit()
+        }
     }
 }

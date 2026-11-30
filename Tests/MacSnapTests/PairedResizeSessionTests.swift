@@ -446,6 +446,7 @@ private final class ResizeFrameAccess: WindowFrameAccess, @unchecked Sendable {
     private var storedFrame: CGRect?
     private var storedRejectWrites = false
     private var fullScreen = false
+    private var storedFrameReads = 0
     private let name: String
     private let minimum: CGSize
     private let writes: ResizeWriteLog
@@ -457,7 +458,13 @@ private final class ResizeFrameAccess: WindowFrameAccess, @unchecked Sendable {
         self.storedFrame = ScreenGeometry.cocoaToAX(cocoaRect: cocoaFrame, primaryScreenHeight: 1000)
     }
 
-    var frame: CGRect? { lock.withLock { storedFrame } }
+    var frameReads: Int { lock.withLock { storedFrameReads } }
+    var frame: CGRect? {
+        lock.withLock {
+            storedFrameReads += 1
+            return storedFrame
+        }
+    }
     var isResizable: Bool { true }
     var isFullScreen: Bool {
         get { lock.withLock { fullScreen } }
@@ -629,5 +636,66 @@ extension PairedResizeSessionTests {
         let overlayStillVisible = state.resizeOverlay.isVisible
         #expect(!overlayStillPresenting)
         #expect(!overlayStillVisible)
+    }
+
+    @Test func unchangedDragFramesAndNoOpReleaseSkipRedundantUpdatesAndWrites() {
+        let f = ResizeFixture()
+        #expect(f.session.begin())
+        // Both updates fall within the 50% magnetic snap deadzone (0.50 +/- 0.035),
+        // matching the initial 0.50 frames so no presentation update should fire.
+        f.session.update(to: 905)
+        f.session.update(to: 910)
+        #expect(f.presentation.updates == 0)
+
+        // Releasing without moving past 1pt tolerance skips redundant setCocoaFrame writes.
+        f.session.finish()
+        #expect(f.writes.names.isEmpty)
+        #expect(f.presentation.updates == 1)
+
+        // With needsAlignment == false, settle() reads each window frame only once.
+        let readsBeforeSettle = (f.firstAccess.frameReads, f.secondAccess.frameReads)
+        f.scheduler.runAll()
+        #expect(f.session.phase == .finished)
+        #expect(f.firstAccess.frameReads == readsBeforeSettle.0 + 1)
+        #expect(f.secondAccess.frameReads == readsBeforeSettle.1 + 1)
+    }
+
+    @Test func dividerHidingIgnoresMouseEventsAndDraggingShortCircuitsValidation() throws {
+        _ = NSApplication.shared
+        let screen = try #require(NSScreen.screens.first)
+        let screens = ResizeScreens(screen: screen)
+        let manager = PairedResizeManager(
+            screenService: screens,
+            windowDiscovery: NoResizeWindows(),
+            isMasterEnabled: { true }
+        )
+        defer { manager.clearPairing() }
+
+        let bounds = screen.visibleFrame
+        let height = screens.primaryScreenHeight
+        let f = ResizeFixture()
+        f.pair.visibleFrame = bounds
+        #expect(f.first.setCocoaFrame(SnapZone.leftHalf.targetRect(for: bounds), primaryScreenHeight: height))
+        #expect(f.second.setCocoaFrame(SnapZone.rightHalf.targetRect(for: bounds), primaryScreenHeight: height))
+
+        let state = manager.state(for: screen)
+        state.pair = f.pair
+        state.dividerWindow.update(for: f.pair)
+        #expect(!state.dividerWindow.ignoresMouseEvents)
+
+        state.dividerWindow.hideDividerImmediately()
+        #expect(state.dividerWindow.ignoresMouseEvents)
+        #expect(state.dividerWindow.contentView?.alphaValue == 0.0)
+
+        state.dividerWindow.update(for: f.pair)
+        #expect(!state.dividerWindow.ignoresMouseEvents)
+
+        state.dividerWindow.onDividerDragStarted?()
+        #expect(state.resizeSession?.phase == .dragging)
+        let readsBefore = (f.firstAccess.frameReads, f.secondAccess.frameReads)
+        #expect(state.dividerWindow.validatePair?() == true)
+        #expect(state.dividerWindow.isOccludedAtPoint?(CGPoint(x: bounds.midX, y: bounds.midY)) == false)
+        #expect(f.firstAccess.frameReads == readsBefore.0)
+        #expect(f.secondAccess.frameReads == readsBefore.1)
     }
 }

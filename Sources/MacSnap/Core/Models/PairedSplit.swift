@@ -131,25 +131,61 @@ public final class PairedSplit {
     /// Applies current split ratios to both windows using directional anti-collision ordering,
     /// ensuring shrinking windows release screen space before expanding windows resize.
     @discardableResult
-    public func applyCurrentSplit(primaryScreenHeight: CGFloat) -> Bool {
+    public func applyCurrentSplit(
+        primaryScreenHeight: CGFloat,
+        currentFrames: (first: CGRect, second: CGRect)? = nil
+    ) -> Bool {
         let (firstRect, secondRect) = calculateFrames()
         guard primaryScreenHeight.isFinite && primaryScreenHeight > 0,
-              firstWindow.isResizable, secondWindow.isResizable,
-              validFrame(firstRect), validFrame(secondRect),
-              let currentFirst = firstWindow.cocoaFrame(primaryScreenHeight: primaryScreenHeight),
-              let currentSecond = secondWindow.cocoaFrame(primaryScreenHeight: primaryScreenHeight),
-              validFrame(currentFirst), validFrame(currentSecond) else { return false }
+              validFrame(firstRect), validFrame(secondRect) else { return false }
+
+        let currentFirst: CGRect
+        let currentSecond: CGRect
+        if let currentFrames {
+            currentFirst = currentFrames.first
+            currentSecond = currentFrames.second
+        } else {
+            guard firstWindow.isResizable, secondWindow.isResizable,
+                  let observedFirst = firstWindow.cocoaFrame(primaryScreenHeight: primaryScreenHeight),
+                  let observedSecond = secondWindow.cocoaFrame(primaryScreenHeight: primaryScreenHeight) else { return false }
+            currentFirst = observedFirst
+            currentSecond = observedSecond
+        }
+        guard validFrame(currentFirst), validFrame(currentSecond) else { return false }
+
+        func framesMatch(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
+            abs(lhs.minX - rhs.minX) <= 1.0 &&
+                abs(lhs.minY - rhs.minY) <= 1.0 &&
+                abs(lhs.width - rhs.width) <= 1.0 &&
+                abs(lhs.height - rhs.height) <= 1.0
+        }
+
+        let writeFirst = !framesMatch(firstRect, currentFirst)
+        let writeSecond = !framesMatch(secondRect, currentSecond)
+        if !writeFirst && !writeSecond {
+            return true
+        }
 
         let firstIsExpanding = orientation == .horizontal
             ? firstRect.width > currentFirst.width
             : firstRect.height > currentFirst.height
         if firstIsExpanding {
             // Do not expand into space that the other application refused to release.
-            guard secondWindow.setCocoaFrame(secondRect, primaryScreenHeight: primaryScreenHeight) else { return false }
-            return firstWindow.setCocoaFrame(firstRect, primaryScreenHeight: primaryScreenHeight)
+            if writeSecond && !secondWindow.setCocoaFrame(secondRect, primaryScreenHeight: primaryScreenHeight) {
+                return false
+            }
+            if writeFirst && !firstWindow.setCocoaFrame(firstRect, primaryScreenHeight: primaryScreenHeight) {
+                return false
+            }
+            return true
         }
-        guard firstWindow.setCocoaFrame(firstRect, primaryScreenHeight: primaryScreenHeight) else { return false }
-        return secondWindow.setCocoaFrame(secondRect, primaryScreenHeight: primaryScreenHeight)
+        if writeFirst && !firstWindow.setCocoaFrame(firstRect, primaryScreenHeight: primaryScreenHeight) {
+            return false
+        }
+        if writeSecond && !secondWindow.setCocoaFrame(secondRect, primaryScreenHeight: primaryScreenHeight) {
+            return false
+        }
+        return true
     }
 
     private func validFrame(_ frame: CGRect) -> Bool {

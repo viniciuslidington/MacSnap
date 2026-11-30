@@ -39,6 +39,7 @@ public final class DividerHandleWindow: NSPanel {
     }
 
     public override func orderOut(_ sender: Any?) {
+        self.ignoresMouseEvents = true
         customView.alphaValue = 0.0
         customView.isDragging = false
         super.orderOut(sender)
@@ -46,14 +47,32 @@ public final class DividerHandleWindow: NSPanel {
 
     /// Immediately suppresses visibility and interactions without destroying pairing state.
     public func hideDividerImmediately() {
+        self.ignoresMouseEvents = true
         customView.hideImmediately()
+    }
+
+    /// Restores mouse event delivery when a paired window becomes active again.
+    public func restoreMouseInteraction() {
+        self.ignoresMouseEvents = false
     }
 
     /// Updates the divider based on a `PairedSplit` instance.
     public func update(for pair: PairedSplit) {
+        self.ignoresMouseEvents = false
+        let orientationChanged = customView.orientation != pair.orientation
         customView.orientation = pair.orientation
-        self.setFrame(pair.dividerFrame, display: true)
-        customView.needsDisplay = true
+        let newFrame = pair.dividerFrame
+        if self.frame.size == newFrame.size {
+            if self.frame.origin != newFrame.origin {
+                self.setFrameOrigin(newFrame.origin)
+            }
+            if orientationChanged {
+                customView.needsDisplay = true
+            }
+        } else {
+            self.setFrame(newFrame, display: true)
+            customView.needsDisplay = true
+        }
         if !self.isVisible {
             self.orderFrontRegardless()
         }
@@ -61,15 +80,22 @@ public final class DividerHandleWindow: NSPanel {
 
     /// Legacy method for horizontal compatibility.
     public func updatePosition(dividerX: CGFloat, visibleFrame: CGRect) {
+        self.ignoresMouseEvents = false
         let handleWidth: CGFloat = 24.0
-        let frame = CGRect(
+        let newFrame = CGRect(
             x: dividerX - (handleWidth / 2.0),
             y: visibleFrame.origin.y,
             width: handleWidth,
             height: visibleFrame.height
         )
         customView.orientation = .horizontal
-        self.setFrame(frame, display: true)
+        if self.frame.size == newFrame.size {
+            if self.frame.origin != newFrame.origin {
+                self.setFrameOrigin(newFrame.origin)
+            }
+        } else {
+            self.setFrame(newFrame, display: true)
+        }
         if !self.isVisible {
             self.orderFrontRegardless()
         }
@@ -81,6 +107,7 @@ final class DividerCustomView: NSView {
     weak var dividerWindow: DividerHandleWindow?
     var orientation: SplitOrientation = .horizontal {
         didSet {
+            guard orientation != oldValue else { return }
             window?.invalidateCursorRects(for: self)
             needsDisplay = true
         }

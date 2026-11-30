@@ -43,6 +43,7 @@ public final class PairedResizeManager {
     private let scheduler: any ActionScheduling
     private let isMasterEnabled: @MainActor () -> Bool
     private var observedPrimaryScreenHeight: CGFloat
+    private var screenConfigGeneration: UInt64 = 0
 
     private static let dividerEnabledKey = "MacSnap.isDividerEnabled"
 
@@ -103,16 +104,17 @@ public final class PairedResizeManager {
             guard let screen = self.screenService.screens.first(where: { $0.displayID == state.screenID }) else { return }
             state.resizeSession?.cancel()
             let primaryHeight = self.screenService.primaryScreenHeight
+            let generation = self.screenConfigGeneration
             let session = PairedResizeSession(
                 pair: pair,
                 primaryScreenHeight: primaryHeight,
                 presentation: ScreenPairResizePresentation(state: state, screen: screen),
                 scheduler: self.scheduler,
-                isCurrent: { [weak self, weak state, weak pair] in
-                    guard let self, let state, let pair,
+                isCurrent: { [weak self, weak state, weak pair, weak screen] in
+                    guard let self, let state, let pair, let screen,
+                          self.screenConfigGeneration == generation,
                           self.screenService.primaryScreenHeight == primaryHeight,
-                          let currentScreen = self.screenService.screens.first(where: { $0.displayID == state.screenID }),
-                          currentScreen.visibleFrame == pair.visibleFrame else { return false }
+                          screen.visibleFrame == pair.visibleFrame else { return false }
                     return state.pair === pair
                 },
                 ownsPresentation: { [weak state, weak pair] in
@@ -135,11 +137,13 @@ public final class PairedResizeManager {
 
         state.dividerWindow.validatePair = { [weak self, weak state] in
             guard let self = self, let state = state, let pair = state.pair else { return false }
+            if state.resizeSession?.phase == .dragging { return true }
             return self.isPairValidAndAdjacent(pair)
         }
 
         state.dividerWindow.isOccludedAtPoint = { [weak self, weak state] point in
             guard let self = self, let state = state, let pair = state.pair else { return false }
+            if state.resizeSession?.phase == .dragging { return false }
             return self.isPairOccluded(atCocoaPoint: point, for: pair)
         }
 
@@ -160,6 +164,8 @@ public final class PairedResizeManager {
             if let pair = state.pair {
                 if app.processIdentifier != pair.firstWindow.pid && app.processIdentifier != pair.secondWindow.pid {
                     state.dividerWindow.hideDividerImmediately()
+                } else {
+                    state.dividerWindow.restoreMouseInteraction()
                 }
             }
         }
@@ -216,10 +222,31 @@ public final class PairedResizeManager {
             return
         default: break
         }
-        guard let snapshot = windowDiscovery.snapshot(primaryScreenHeight: screenService.primaryScreenHeight) else { return }
-        for observation in snapshot.windows where screen.frame.contains(CGPoint(x: observation.frame.midX, y: observation.frame.midY)) {
+        let primaryHeight = screenService.primaryScreenHeight
+        guard window.isResizable,
+              let windowFrame = window.cocoaFrame(primaryScreenHeight: primaryHeight),
+              let snapshot = windowDiscovery.snapshot(primaryScreenHeight: primaryHeight) else {
+            state.clear()
+            return
+        }
+        let screenFrame = screen.frame
+        let visibleFrame = screen.visibleFrame
+        for observation in snapshot.windows {
+            guard observation.frame.width >= 150,
+                  observation.frame.height >= 150,
+                  screenFrame.contains(CGPoint(x: observation.frame.midX, y: observation.frame.midY)),
+                  PairGeometry.split(first: windowFrame, second: observation.frame, in: visibleFrame) != nil else { continue }
             guard let other = snapshot.element(for: observation), !window.isSameWindow(as: other) else { continue }
-            if adoptPair(window, other, visibleFrame: screen.visibleFrame, in: state) != nil { return }
+            if adoptPair(
+                window,
+                other,
+                firstFrame: windowFrame,
+                visibleFrame: visibleFrame,
+                primaryHeight: primaryHeight,
+                in: state
+            ) != nil {
+                return
+            }
         }
         state.clear()
     }
@@ -234,24 +261,43 @@ public final class PairedResizeManager {
     ) {
         guard isDividerEnabled && isMasterEnabled() else { return }
         let screenState = state(for: screen)
+        let visibleFrame = screen.visibleFrame
         let pair = PairedSplit(
             firstWindow: first,
             secondWindow: second,
             orientation: orientation,
-            visibleFrame: screen.visibleFrame,
+            visibleFrame: visibleFrame,
             ratio: ratio
         )
         let primaryHeight = screenService.primaryScreenHeight
         guard !first.isSameWindow(as: second),
               pair.applyCurrentSplit(primaryScreenHeight: primaryHeight),
-              adoptPair(first, second, visibleFrame: screen.visibleFrame, in: screenState) != nil else {
+              let firstFrame = first.cocoaFrame(primaryScreenHeight: primaryHeight),
+              let secondFrame = second.cocoaFrame(primaryScreenHeight: primaryHeight),
+              let split = PairGeometry.split(first: firstFrame, second: secondFrame, in: visibleFrame) else {
             screenState.clear()
             return
         }
+        pair.ratio = split.ratio
+        let targetPair: PairedSplit
+        if !split.firstIsLeading || split.orientation != orientation {
+            targetPair = PairedSplit(
+                firstWindow: split.firstIsLeading ? first : second,
+                secondWindow: split.firstIsLeading ? second : first,
+                orientation: split.orientation,
+                visibleFrame: visibleFrame,
+                ratio: split.ratio
+            )
+        } else {
+            targetPair = pair
+        }
+        screenState.pair = targetPair
+        screenState.dividerWindow.update(for: targetPair)
     }
 
     /// Retires captured resize lifetimes before observing windows on the current displays.
     public func handleScreenConfigurationChange() {
+        screenConfigGeneration &+= 1
         autoDetectAdjacentWindows()
     }
 
@@ -280,8 +326,9 @@ public final class PairedResizeManager {
         // Cleanup is unconditional: paused state and unavailable observations must not
         // keep a pending operation alive for a disconnected or reconfigured display.
         purgeStaleScreenStates()
+        let primaryHeight = screenService.primaryScreenHeight
         guard isDividerEnabled && isMasterEnabled(),
-              let snapshot = windowDiscovery.snapshot(primaryScreenHeight: screenService.primaryScreenHeight) else { return [] }
+              let snapshot = windowDiscovery.snapshot(primaryScreenHeight: primaryHeight) else { return [] }
         var result: [PairedSplit] = []
         let connectedScreens = screenService.screens
         let screensToScan = targetScreen.map { target in
@@ -300,7 +347,13 @@ public final class PairedResizeManager {
                     guard PairGeometry.split(first: first.frame, second: second.frame, in: screen.visibleFrame) != nil,
                           let firstElement = snapshot.element(for: first),
                           let secondElement = snapshot.element(for: second) else { continue }
-                    found = adoptPair(firstElement, secondElement, visibleFrame: screen.visibleFrame, in: state)
+                    found = adoptPair(
+                        firstElement,
+                        secondElement,
+                        visibleFrame: screen.visibleFrame,
+                        primaryHeight: primaryHeight,
+                        in: state
+                    )
                     if found != nil { break }
                 }
                 if found != nil { break }
@@ -310,18 +363,48 @@ public final class PairedResizeManager {
         return result
     }
 
-    private func adoptPair(_ first: WindowElement, _ second: WindowElement, visibleFrame: CGRect, in state: ScreenPairState) -> PairedSplit? {
+    private func adoptPair(
+        _ first: WindowElement,
+        _ second: WindowElement,
+        firstFrame: CGRect? = nil,
+        secondFrame: CGRect? = nil,
+        visibleFrame: CGRect,
+        primaryHeight: CGFloat? = nil,
+        in state: ScreenPairState
+    ) -> PairedSplit? {
+        let height = primaryHeight ?? screenService.primaryScreenHeight
         guard !first.isSameWindow(as: second),
               first.isResizable, second.isResizable,
-              let firstFrame = first.cocoaFrame(primaryScreenHeight: screenService.primaryScreenHeight),
-              let secondFrame = second.cocoaFrame(primaryScreenHeight: screenService.primaryScreenHeight),
-              let split = PairGeometry.split(first: firstFrame, second: secondFrame, in: visibleFrame) else { return nil }
-        let pair = PairedSplit(firstWindow: split.firstIsLeading ? first : second,
-                               secondWindow: split.firstIsLeading ? second : first,
-                               orientation: split.orientation, visibleFrame: visibleFrame, ratio: split.ratio)
+              let resolvedFirstFrame = firstFrame ?? first.cocoaFrame(primaryScreenHeight: height),
+              let resolvedSecondFrame = secondFrame ?? second.cocoaFrame(primaryScreenHeight: height),
+              let split = PairGeometry.split(first: resolvedFirstFrame, second: resolvedSecondFrame, in: visibleFrame) else { return nil }
+        let leading = split.firstIsLeading ? first : second
+        let trailing = split.firstIsLeading ? second : first
+        if let existing = state.pair,
+           existing.orientation == split.orientation,
+           existing.firstWindow.isSameWindow(as: leading),
+           existing.secondWindow.isSameWindow(as: trailing),
+           framesClose(existing.visibleFrame, visibleFrame, tolerance: 0.5),
+           abs(existing.ratio - split.ratio) <= 0.001 {
+            return existing
+        }
+        let pair = PairedSplit(
+            firstWindow: leading,
+            secondWindow: trailing,
+            orientation: split.orientation,
+            visibleFrame: visibleFrame,
+            ratio: split.ratio
+        )
         state.pair = pair
         state.dividerWindow.update(for: pair)
         return pair
+    }
+
+    private func framesClose(_ lhs: CGRect, _ rhs: CGRect, tolerance: CGFloat) -> Bool {
+        abs(lhs.minX - rhs.minX) <= tolerance &&
+            abs(lhs.minY - rhs.minY) <= tolerance &&
+            abs(lhs.width - rhs.width) <= tolerance &&
+            abs(lhs.height - rhs.height) <= tolerance
     }
 
     /// Removes the divider bar and disbands active pairing (for a specific display or all displays).

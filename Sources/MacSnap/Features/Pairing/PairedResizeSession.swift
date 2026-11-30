@@ -1,4 +1,5 @@
 import Cocoa
+import QuartzCore
 
 /// Drawing is an internal adapter: lifecycle tests need no screen or NSPanel.
 @MainActor
@@ -25,6 +26,7 @@ final class PairedResizeSession {
     private let onInvalidated: () -> Void
     private var pendingSettlement: (any ScheduledAction)?
     private var initialFrames: (CGRect, CGRect)?
+    private var lastPresentedFrames: (CGRect, CGRect)?
 
     init(
         pair: PairedSplit,
@@ -52,6 +54,7 @@ final class PairedResizeSession {
         initialFrames = frames
         phase = .dragging
         presentation.present(pair: pair)
+        lastPresentedFrames = pair.calculateFrames()
         return true
     }
 
@@ -60,15 +63,21 @@ final class PairedResizeSession {
         guard isCurrent() else { abandonStaleWork(); return }
         guard cursorCoordinate.isFinite, windowsRemainUnchanged else { invalidate(); return }
         pair.updateRatioOnly(from: cursorCoordinate)
+        let frames = pair.calculateFrames()
+        if let last = lastPresentedFrames, last.0 == frames.first, last.1 == frames.second {
+            return
+        }
+        lastPresentedFrames = frames
         presentation.update(pair: pair)
     }
 
     func finish() {
         guard phase == .dragging else { return }
         guard isCurrent() else { abandonStaleWork(); return }
-        guard windowsRemainUnchanged else { invalidate(); return }
+        guard let currentFrames = unchangedObservedFrames() else { invalidate(); return }
         presentation.dismiss(animated: true)
-        guard pair.applyCurrentSplit(primaryScreenHeight: primaryScreenHeight) else {
+        CATransaction.flush()
+        guard pair.applyCurrentSplit(primaryScreenHeight: primaryScreenHeight, currentFrames: currentFrames) else {
             invalidate()
             return
         }
@@ -110,12 +119,17 @@ final class PairedResizeSession {
     /// Dragging only updates the preview. A native frame change before commit is
     /// external to this operation; do not pull a moved/resized window back into it.
     private var windowsRemainUnchanged: Bool {
-        guard let initialFrames, let current = observedFrames() else { return false }
+        unchangedObservedFrames() != nil
+    }
+
+    private func unchangedObservedFrames() -> (first: CGRect, second: CGRect)? {
+        guard let initialFrames, let current = observedFrames() else { return nil }
         func matches(_ lhs: CGRect, _ rhs: CGRect) -> Bool {
             abs(lhs.minX - rhs.minX) <= 4 && abs(lhs.minY - rhs.minY) <= 4 &&
                 abs(lhs.width - rhs.width) <= 4 && abs(lhs.height - rhs.height) <= 4
         }
-        return matches(initialFrames.0, current.0) && matches(initialFrames.1, current.1)
+        guard matches(initialFrames.0, current.0) && matches(initialFrames.1, current.1) else { return nil }
+        return current
     }
 
     private func settle() {
@@ -155,7 +169,14 @@ final class PairedResizeSession {
 
         // Requested frames are not evidence of accepted frames. Refuse an impossible
         // pairing after one bounded correction rather than repeatedly fighting an app.
-        guard let (observedFirst, observedSecond) = observedFrames() else { invalidate(); return }
+        let observedFirst: CGRect
+        let observedSecond: CGRect
+        if needsAlignment {
+            guard let updated = observedFrames() else { invalidate(); return }
+            (observedFirst, observedSecond) = updated
+        } else {
+            (observedFirst, observedSecond) = (first, second)
+        }
         let ratio: CGFloat
         switch pair.orientation {
         case .horizontal:
