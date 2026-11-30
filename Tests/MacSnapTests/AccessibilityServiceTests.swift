@@ -21,6 +21,48 @@ struct AccessibilityServiceTests {
         let windows = AccessibilityService.elements(from: array)
         #expect(windows.count == 1)
         #expect(CFEqual(windows[0], element))
+        let first = try #require(AccessibilityService.firstElement(from: array))
+        #expect(CFEqual(first, element))
+        #expect(AccessibilityService.firstElement(from: element) == nil)
+    }
+
+    @Test func directCFWindowDictionaryReadersRejectMalformedValues() {
+        let bounds = CGRect(x: 10, y: 20, width: 300, height: 400)
+        let dict: NSDictionary = [
+            kCGWindowLayer as String: 0,
+            kCGWindowOwnerPID as String: Int32(4242),
+            kCGWindowNumber as String: Int64(99),
+            kCGWindowBounds as String: bounds.dictionaryRepresentation
+        ]
+        let cfDict = dict as CFDictionary
+        #expect(AccessibilityService.cfInt(forKey: kCGWindowLayer, in: cfDict) == 0)
+        #expect(AccessibilityService.cfPid(forKey: kCGWindowOwnerPID, in: cfDict) == 4242)
+        #expect(AccessibilityService.cfWindowID(forKey: kCGWindowNumber, in: cfDict) == 99)
+        #expect(AccessibilityService.cfRect(forKey: kCGWindowBounds, in: cfDict) == bounds)
+
+        let invalidDict = ([
+            kCGWindowLayer as String: "zero",
+            kCGWindowNumber as String: 0,
+            kCGWindowBounds as String: "not-a-rect"
+        ] as NSDictionary) as CFDictionary
+        #expect(AccessibilityService.cfInt(forKey: kCGWindowLayer, in: invalidDict) == nil)
+        #expect(AccessibilityService.cfWindowID(forKey: kCGWindowNumber, in: invalidDict) == nil)
+        #expect(AccessibilityService.cfRect(forKey: kCGWindowBounds, in: invalidDict) == nil)
+    }
+
+    @Test func screenServiceObserverIsRemovedOnDeinitAndInvalidatesOnNotification() {
+        let center = RecordingNotificationCenter()
+        var screenService: ScreenService? = ScreenService(notificationCenter: center)
+        weak var weakScreenService = screenService
+        _ = screenService?.screens
+        center.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        #expect(screenService?.primaryScreenHeight ?? -1 >= 0)
+        withExtendedLifetime(screenService) {
+            #expect(center.removals == 0)
+        }
+        screenService = nil
+        #expect(weakScreenService == nil)
+        #expect(center.removals == 1)
     }
 
     @Test func activationObserverIsRemovedWhenTheModuleIsReleased() {

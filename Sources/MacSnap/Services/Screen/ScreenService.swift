@@ -6,40 +6,123 @@ import CoreGraphics
 public final class ScreenService: ScreenServiceProtocol, @unchecked Sendable {
     public static let shared = ScreenService()
 
-    public init() {}
+    private struct ScreenSnapshot {
+        let screens: [NSScreen]
+        let primaryScreen: NSScreen?
+        let primaryScreenHeight: CGFloat
+        let frames: [CGRect]
+        let screensByDisplayID: [CGDirectDisplayID: NSScreen]
+    }
+
+    private let lock = NSLock()
+    private let notificationCenter: NotificationCenter
+    private var parametersObserver: NSObjectProtocol?
+    private var cachedSnapshot: ScreenSnapshot?
+    private var generation: UInt64 = 0
+
+    public convenience init() {
+        self.init(notificationCenter: NotificationCenter.default)
+    }
+
+    init(notificationCenter: NotificationCenter) {
+        self.notificationCenter = notificationCenter
+        self.parametersObserver = notificationCenter.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            self?.invalidateCache()
+        }
+    }
+
+    deinit {
+        if let parametersObserver {
+            notificationCenter.removeObserver(parametersObserver)
+        }
+    }
+
+    public func invalidateCache() {
+        lock.withLock {
+            generation &+= 1
+            cachedSnapshot = nil
+        }
+    }
+
+    private func currentSnapshot() -> ScreenSnapshot {
+        if let cached = lock.withLock({ cachedSnapshot }) {
+            return cached
+        }
+        let startGen = lock.withLock { generation }
+        let activeScreens = NSScreen.screens
+        let primary = activeScreens.first
+        let primaryHeight = primary?.frame.height ?? 0.0
+        var frames: [CGRect] = []
+        frames.reserveCapacity(activeScreens.count)
+        var byDisplayID: [CGDirectDisplayID: NSScreen] = [:]
+        byDisplayID.reserveCapacity(activeScreens.count)
+        for screen in activeScreens {
+            frames.append(screen.frame)
+            byDisplayID[screen.displayID] = screen
+        }
+        let built = ScreenSnapshot(
+            screens: activeScreens,
+            primaryScreen: primary,
+            primaryScreenHeight: primaryHeight,
+            frames: frames,
+            screensByDisplayID: byDisplayID
+        )
+        return lock.withLock {
+            if let existing = cachedSnapshot {
+                return existing
+            }
+            if generation == startGen {
+                cachedSnapshot = built
+            }
+            return built
+        }
+    }
 
     public var screens: [NSScreen] {
-        return NSScreen.screens
+        currentSnapshot().screens
     }
 
     public var primaryScreen: NSScreen? {
-        return NSScreen.screens.first
+        currentSnapshot().primaryScreen
     }
 
     public var primaryScreenHeight: CGFloat {
-        return primaryScreen?.frame.height ?? 0.0
+        currentSnapshot().primaryScreenHeight
+    }
+
+    public func screen(for displayID: CGDirectDisplayID) -> NSScreen? {
+        currentSnapshot().screensByDisplayID[displayID]
     }
 
     public func screenContaining(point: CGPoint) -> NSScreen? {
         // In Cocoa, displays exist in the same global coordinates where mouse location resides
-        return screens.first { $0.frame.contains(point) } ?? primaryScreen
+        let snapshot = currentSnapshot()
+        for index in snapshot.screens.indices where snapshot.frames[index].contains(point) {
+            return snapshot.screens[index]
+        }
+        return snapshot.primaryScreen
     }
 
     public func screenContaining(rect: CGRect) -> NSScreen? {
         // Finds the screen with the largest overlap area with the given rectangle
+        let snapshot = currentSnapshot()
         var bestScreen: NSScreen?
         var maxIntersectionArea: CGFloat = 0
 
-        for screen in screens {
-            let intersection = screen.frame.intersection(rect)
+        for index in snapshot.screens.indices {
+            let intersection = snapshot.frames[index].intersection(rect)
             let area = intersection.width * intersection.height
             if area > maxIntersectionArea {
                 maxIntersectionArea = area
-                bestScreen = screen
+                bestScreen = snapshot.screens[index]
             }
         }
 
-        return bestScreen ?? primaryScreen
+        return bestScreen ?? snapshot.primaryScreen
     }
 }
 

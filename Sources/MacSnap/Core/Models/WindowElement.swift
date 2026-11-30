@@ -12,6 +12,9 @@ public final class WindowElement: @unchecked Sendable, Identifiable {
     public let pid: pid_t
     private let frameAccess: any WindowFrameAccess
     private let scriptedIdentity: UUID?
+    private let cacheLock = NSLock()
+    private var cachedIsDesktopWindow: Bool?
+    private var cachedRunningApplication: NSRunningApplication??
 
     public init(element: AXUIElement, pid: pid_t) {
         self.rawElement = element
@@ -63,12 +66,28 @@ public final class WindowElement: @unchecked Sendable, Identifiable {
 
     /// Checks if this element represents the macOS Finder desktop wallpaper window.
     public var isDesktopWindow: Bool {
-        subrole == "AXDesktopWindow"
+        if let cached = cacheLock.withLock({ cachedIsDesktopWindow }) {
+            return cached
+        }
+        let value = (subrole == "AXDesktopWindow")
+        cacheLock.withLock { cachedIsDesktopWindow = value }
+        return value
     }
 
     /// Running application instance representing the owning process.
     public var runningApplication: NSRunningApplication? {
-        NSRunningApplication(processIdentifier: pid)
+        if let cached = cacheLock.withLock({ cachedRunningApplication }) {
+            if let app = cached {
+                if !app.isTerminated {
+                    return app
+                }
+            } else {
+                return nil
+            }
+        }
+        let resolved = NSRunningApplication(processIdentifier: pid)
+        cacheLock.withLock { cachedRunningApplication = .some(resolved) }
+        return resolved
     }
 
     /// Application icon image, falling back to standard application bundle icon.

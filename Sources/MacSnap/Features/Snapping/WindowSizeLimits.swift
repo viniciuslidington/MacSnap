@@ -11,11 +11,14 @@ struct WindowSizeLimits: Sendable {
     }
 
     private var isValid: Bool {
-        for size in [minimum, maximum].compactMap({ $0 }) {
-            guard size.width.isFinite, size.height.isFinite,
-                  size.width >= 0, size.height >= 0 else { return false }
+        if let minimum {
+            guard minimum.width.isFinite, minimum.height.isFinite,
+                  minimum.width >= 0, minimum.height >= 0 else { return false }
         }
-        if let maximum, maximum.width <= 0 || maximum.height <= 0 { return false }
+        if let maximum {
+            guard maximum.width.isFinite, maximum.height.isFinite,
+                  maximum.width > 0, maximum.height > 0 else { return false }
+        }
         if let minimum, let maximum,
            minimum.width > maximum.width || minimum.height > maximum.height { return false }
         return true

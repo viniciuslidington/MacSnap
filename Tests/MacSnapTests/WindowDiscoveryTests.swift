@@ -94,6 +94,9 @@ struct WindowDiscoveryTests {
         #expect(AXWindowFrameAccess.point(from: sizeValue) == nil)
         let invalidNativeWindow = AXWindowFrameAccess(element: AXUIElementCreateSystemWide())
         #expect(invalidNativeWindow.frame == nil)
+        #expect(invalidNativeWindow.axSize == nil)
+        #expect(invalidNativeWindow.sizeLimits.minimum == nil)
+        #expect(invalidNativeWindow.sizeLimits.maximum == nil)
         #expect(!invalidNativeWindow.setFrame(CGRect(x: 0, y: 0, width: 500, height: 300)))
     }
 
@@ -243,6 +246,61 @@ struct WindowDiscoveryTests {
         #expect(staleHit.window(atCocoaPoint: CGPoint(x: 250, y: 500), excluding: nil, primaryScreenHeight: 1000)?.isSameWindow(as: moved) == true)
     }
 
+    @Test func occlusionShortCircuitsDifferentPIDWithoutResolvingElements() throws {
+        let aFrame = CGRect(x: 0, y: 0, width: 500, height: 1000)
+        let bFrame = CGRect(x: 500, y: 0, width: 500, height: 1000)
+        let foreignFrame = CGRect(x: 300, y: 300, width: 400, height: 400)
+        let first = window(pid: 5000, cocoaFrame: aFrame)
+        let second = window(pid: 5001, cocoaFrame: bFrame)
+        var resolvedCalls = 0
+        let discovery = NativeWindowDiscovery(
+            accessibilityService: DiscoveryAccessibility(hit: nil),
+            currentProcessID: 99,
+            windowInfo: {
+                [
+                    info(id: 3, pid: 7000, cocoaFrame: foreignFrame),
+                    info(id: 1, pid: 5000, cocoaFrame: aFrame),
+                    info(id: 2, pid: 5001, cocoaFrame: bFrame)
+                ]
+            },
+            applicationWindows: { _ in
+                resolvedCalls += 1
+                return []
+            }
+        )
+        let snapshot = try #require(discovery.snapshot(primaryScreenHeight: 1000))
+        #expect(snapshot.isOccluded(at: CGPoint(x: 500, y: 500), pairedFirst: first, pairedSecond: second))
+        #expect(resolvedCalls == 0)
+    }
+
+    @Test func windowAndFrameReturnsSingleReadCandidateAndFallbackFrame() throws {
+        let frame = CGRect(x: 0, y: 0, width: 500, height: 1000)
+        let backend = DiscoveryFrameAccess(frame: ScreenGeometry.cocoaToAX(cocoaRect: frame, primaryScreenHeight: 1000))
+        let hit = window(pid: 5000, backend: backend)
+        let discovery = NativeWindowDiscovery(
+            accessibilityService: DiscoveryAccessibility(hit: hit),
+            currentProcessID: 99,
+            windowInfo: { [] },
+            applicationWindows: { _ in [] }
+        )
+        let result = try #require(discovery.windowAndFrame(atCocoaPoint: CGPoint(x: 250, y: 500), excluding: nil, primaryScreenHeight: 1000))
+        #expect(result.window.isSameWindow(as: hit))
+        #expect(result.frame == frame)
+        #expect(backend.reads == 1)
+
+        let secondFrame = CGRect(x: 500, y: 0, width: 500, height: 1000)
+        let second = window(pid: 5000, cocoaFrame: secondFrame)
+        let fallbackDiscovery = NativeWindowDiscovery(
+            accessibilityService: DiscoveryAccessibility(hit: hit),
+            currentProcessID: 99,
+            windowInfo: { [info(id: 1, pid: 5000, cocoaFrame: frame), info(id: 2, pid: 5000, cocoaFrame: secondFrame)] },
+            applicationWindows: { _ in [hit, second] }
+        )
+        let fallbackResult = try #require(fallbackDiscovery.windowAndFrame(atCocoaPoint: CGPoint(x: 750, y: 500), excluding: hit, primaryScreenHeight: 1000))
+        #expect(fallbackResult.window.isSameWindow(as: second))
+        #expect(fallbackResult.frame == secondFrame)
+    }
+
     private func window(pid: pid_t, cocoaFrame: CGRect) -> WindowElement {
         window(pid: pid, backend: DiscoveryFrameAccess(frame: ScreenGeometry.cocoaToAX(cocoaRect: cocoaFrame, primaryScreenHeight: 1000)))
     }
@@ -269,6 +327,7 @@ private struct DiscoveryAccessibility: AccessibilityServiceProtocol {
 private final class DiscoveryFrameAccess: WindowFrameAccess, @unchecked Sendable {
     private let lock = NSLock()
     private var storedFrame: CGRect?
+    private var readCount = 0
     private var writeCount = 0
     private let acceptsWrites: Bool
     let isResizable = true
@@ -279,7 +338,8 @@ private final class DiscoveryFrameAccess: WindowFrameAccess, @unchecked Sendable
         self.acceptsWrites = acceptsWrites
     }
 
-    var frame: CGRect? { lock.withLock { storedFrame } }
+    var frame: CGRect? { lock.withLock { readCount += 1; return storedFrame } }
+    var reads: Int { lock.withLock { readCount } }
     var writes: Int { lock.withLock { writeCount } }
     func setFrame(_ frame: CGRect) -> Bool {
         guard acceptsWrites else { return false }

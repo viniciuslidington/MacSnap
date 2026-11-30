@@ -43,6 +43,9 @@ public final class WindowSnapshot {
 
     public func isOccluded(at point: CGPoint, pairedFirst: WindowElement, pairedSecond: WindowElement) -> Bool {
         guard let frontmost = windows.first(where: { $0.frame.insetBy(dx: -4, dy: -4).contains(point) }) else { return false }
+        if frontmost.pid != pairedFirst.pid && frontmost.pid != pairedSecond.pid {
+            return true
+        }
         // Unknown windows must not make an interactive divider cover an unrelated app.
         guard let element = element(for: frontmost) else { return true }
         return !element.isSameWindow(as: pairedFirst) && !element.isSameWindow(as: pairedSecond)
@@ -54,16 +57,34 @@ public protocol WindowDiscovering {
     /// nil means unavailable, while an empty snapshot is a successful observation of no windows.
     func snapshot(primaryScreenHeight: CGFloat) -> WindowSnapshot?
     func window(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> WindowElement?
+    func windowAndFrame(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> (window: WindowElement, frame: CGRect)?
+    func invalidateSnapshotCache()
+}
+
+public extension WindowDiscovering {
+    func windowAndFrame(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> (window: WindowElement, frame: CGRect)? {
+        guard let window = window(atCocoaPoint: point, excluding: excluding, primaryScreenHeight: primaryScreenHeight),
+              let frame = window.cocoaFrame(primaryScreenHeight: primaryScreenHeight) else { return nil }
+        return (window, frame)
+    }
+
+    func invalidateSnapshotCache() {}
 }
 
 /// Concentrates native window enumeration, ordering, conversion and element reconciliation.
 @MainActor
 public final class NativeWindowDiscovery: WindowDiscovering {
     public static let shared = NativeWindowDiscovery()
+    private static let productionSnapshotCacheTTL: TimeInterval = 0.06
+
     private let accessibilityService: any AccessibilityServiceProtocol
     private let currentProcessID: pid_t
-    private let windowInfo: () -> [[String: Any]]?
+    private let observationsProvider: (CGFloat) -> [WindowObservation]?
     private let applicationWindows: (pid_t) -> [WindowElement]
+    private let snapshotCacheTTL: TimeInterval
+    private var cachedSnapshot: WindowSnapshot?
+    private var cachedSnapshotHeight: CGFloat = 0
+    private var cachedSnapshotTimestamp: TimeInterval = 0
 
     public init(
         accessibilityService: any AccessibilityServiceProtocol = AccessibilityService.shared,
@@ -71,8 +92,9 @@ public final class NativeWindowDiscovery: WindowDiscovering {
     ) {
         self.accessibilityService = accessibilityService
         self.currentProcessID = currentProcessID
-        self.windowInfo = {
-            CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]]
+        self.snapshotCacheTTL = Self.productionSnapshotCacheTTL
+        self.observationsProvider = { primaryScreenHeight in
+            Self.nativeObservations(currentProcessID: currentProcessID, primaryScreenHeight: primaryScreenHeight)
         }
         self.applicationWindows = NativeObservationResolver.windows(for:)
     }
@@ -86,39 +108,70 @@ public final class NativeWindowDiscovery: WindowDiscovering {
     ) {
         self.accessibilityService = accessibilityService
         self.currentProcessID = currentProcessID
-        self.windowInfo = windowInfo
+        self.snapshotCacheTTL = 0
+        self.observationsProvider = { primaryScreenHeight in
+            guard let info = windowInfo() else { return nil }
+            return info.compactMap { entry -> WindowObservation? in
+                guard (entry[kCGWindowLayer as String] as? Int) == 0,
+                      let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
+                      pid != 0, pid != currentProcessID,
+                      let windowID = entry[kCGWindowNumber as String] as? CGWindowID, windowID != 0,
+                      let dictionary = entry[kCGWindowBounds as String] as? [String: Any],
+                      let axFrame = CGRect(dictionaryRepresentation: dictionary as CFDictionary),
+                      AXWindowFrameAccess.isUsable(axFrame) else { return nil }
+                let frame = ScreenGeometry.axToCocoa(axRect: axFrame, primaryScreenHeight: primaryScreenHeight)
+                return WindowObservation(windowID: windowID, pid: pid, frame: frame)
+            }
+        }
         self.applicationWindows = applicationWindows
     }
 
+    public func invalidateSnapshotCache() {
+        cachedSnapshot = nil
+        cachedSnapshotHeight = 0
+        cachedSnapshotTimestamp = 0
+    }
+
     public func snapshot(primaryScreenHeight: CGFloat) -> WindowSnapshot? {
-        guard primaryScreenHeight.isFinite, primaryScreenHeight > 0,
-              let info = windowInfo() else { return nil }
-        let observations = info.compactMap { entry -> WindowObservation? in
-            guard (entry[kCGWindowLayer as String] as? Int) == 0,
-                  let pid = entry[kCGWindowOwnerPID as String] as? pid_t,
-                  pid != 0, pid != currentProcessID,
-                  let windowID = entry[kCGWindowNumber as String] as? CGWindowID, windowID != 0,
-                  let dictionary = entry[kCGWindowBounds as String] as? [String: Any],
-                  let axFrame = CGRect(dictionaryRepresentation: dictionary as CFDictionary),
-                  AXWindowFrameAccess.isUsable(axFrame) else { return nil }
-            let frame = ScreenGeometry.axToCocoa(axRect: axFrame, primaryScreenHeight: primaryScreenHeight)
-            return WindowObservation(windowID: windowID, pid: pid, frame: frame)
+        guard primaryScreenHeight.isFinite, primaryScreenHeight > 0 else { return nil }
+        if snapshotCacheTTL > 0,
+           let cached = cachedSnapshot,
+           cachedSnapshotHeight == primaryScreenHeight,
+           ProcessInfo.processInfo.systemUptime - cachedSnapshotTimestamp < snapshotCacheTTL {
+            return cached
+        }
+        guard let observations = observationsProvider(primaryScreenHeight) else {
+            invalidateSnapshotCache()
+            return nil
         }
         let resolver = NativeObservationResolver(primaryScreenHeight: primaryScreenHeight, applicationWindows: applicationWindows)
-        return WindowSnapshot(windows: observations) { observation in
+        let result = WindowSnapshot(windows: observations) { observation in
             resolver.element(for: observation)
         }
+        if snapshotCacheTTL > 0 {
+            cachedSnapshot = result
+            cachedSnapshotHeight = primaryScreenHeight
+            cachedSnapshotTimestamp = ProcessInfo.processInfo.systemUptime
+        }
+        return result
     }
 
     public func window(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> WindowElement? {
+        windowAndFrame(atCocoaPoint: point, excluding: excluding, primaryScreenHeight: primaryScreenHeight)?.window
+    }
+
+    public func windowAndFrame(atCocoaPoint point: CGPoint, excluding: WindowElement?, primaryScreenHeight: CGFloat) -> (window: WindowElement, frame: CGRect)? {
         guard point.x.isFinite, point.y.isFinite,
               primaryScreenHeight.isFinite, primaryScreenHeight > 0 else { return nil }
         let axPoint = ScreenGeometry.cocoaPointToAX(cocoaPoint: point, primaryScreenHeight: primaryScreenHeight)
-        if let candidate = accessibilityService.getWindowUnderPoint(axPoint),
-           candidate.pid != 0, candidate.pid != currentProcessID, !candidate.isDesktopWindow,
-           candidate.cocoaFrame(primaryScreenHeight: primaryScreenHeight)?.insetBy(dx: -4, dy: -4).contains(point) == true,
-           excluding.map({ !candidate.isSameWindow(as: $0) }) ?? true {
-            return candidate
+        if let candidate = accessibilityService.getWindowUnderPoint(axPoint) {
+            if candidate.isDesktopWindow { return nil }
+            if candidate.pid != 0, candidate.pid != currentProcessID,
+               let candidateFrame = candidate.cocoaFrame(primaryScreenHeight: primaryScreenHeight),
+               candidateFrame.insetBy(dx: -4, dy: -4).contains(point),
+               excluding.map({ !candidate.isSameWindow(as: $0) }) ?? true {
+                return (candidate, candidateFrame)
+            }
         }
         // Hit testing may identify the excluded window or one of MacSnap's own panels.
         // AX window lists also include minimized/off-Space windows: only consider visible records.
@@ -127,10 +180,31 @@ public final class NativeWindowDiscovery: WindowDiscovering {
         for observation in visible.windows where observation.pid == excluding.pid && observation.frame.contains(point) {
             if let candidate = visible.element(for: observation),
                !candidate.isSameWindow(as: excluding), !candidate.isDesktopWindow {
-                return candidate
+                return (candidate, observation.frame)
             }
         }
         return nil
+    }
+
+    private static func nativeObservations(currentProcessID: pid_t, primaryScreenHeight: CGFloat) -> [WindowObservation]? {
+        guard let cfList = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) else {
+            return nil
+        }
+        let count = CFArrayGetCount(cfList)
+        var observations: [WindowObservation] = []
+        observations.reserveCapacity(count)
+        for index in 0..<count {
+            guard let dict = AccessibilityService.cfDictionary(at: index, in: cfList),
+                  AccessibilityService.cfInt(forKey: kCGWindowLayer, in: dict) == 0,
+                  let pid = AccessibilityService.cfPid(forKey: kCGWindowOwnerPID, in: dict),
+                  pid != 0, pid != currentProcessID,
+                  let windowID = AccessibilityService.cfWindowID(forKey: kCGWindowNumber, in: dict),
+                  let axFrame = AccessibilityService.cfRect(forKey: kCGWindowBounds, in: dict),
+                  AXWindowFrameAccess.isUsable(axFrame) else { continue }
+            let frame = ScreenGeometry.axToCocoa(axRect: axFrame, primaryScreenHeight: primaryScreenHeight)
+            observations.append(WindowObservation(windowID: windowID, pid: pid, frame: frame))
+        }
+        return observations
     }
 }
 
@@ -160,13 +234,23 @@ private final class NativeObservationResolver {
             }
             candidatesByPID[observation.pid] = candidates
         }
-        let matches = candidates.map { candidate in
-            (candidate.window, distance(candidate.frame, observation.frame))
-        }.sorted { $0.1 < $1.1 }
-        guard let closest = matches.first, closest.1 < 60 else { return nil }
+        var bestWindow: WindowElement?
+        var bestDistance = CGFloat.greatestFiniteMagnitude
+        var secondDistance = CGFloat.greatestFiniteMagnitude
+        for candidate in candidates {
+            let d = distance(candidate.frame, observation.frame)
+            if d < bestDistance {
+                secondDistance = bestDistance
+                bestDistance = d
+                bestWindow = candidate.window
+            } else if d < secondDistance {
+                secondDistance = d
+            }
+        }
+        guard let closest = bestWindow, bestDistance < 60 else { return nil }
         // Equal or near-equal geometries cannot establish individual window identity.
-        if matches.count > 1, abs(matches[1].1 - closest.1) < 1 { return nil }
-        return closest.0
+        if secondDistance < .greatestFiniteMagnitude, abs(secondDistance - bestDistance) < 1 { return nil }
+        return closest
     }
 
     private func distance(_ lhs: CGRect, _ rhs: CGRect) -> CGFloat {
@@ -175,13 +259,27 @@ private final class NativeObservationResolver {
     }
 
     static func windows(for pid: pid_t) -> [WindowElement] {
-        let application = AXUIElementCreateApplication(pid)
+        let application = AccessibilityService.applicationElement(for: pid)
         var value: CFTypeRef?
-        guard AXUIElementCopyAttributeValue(application, kAXWindowsAttribute as CFString, &value) == .success else { return [] }
-        return AccessibilityService.elements(from: value).compactMap { element in
-            var owner: pid_t = 0
-            guard AXUIElementGetPid(element, &owner) == .success, owner == pid else { return nil }
-            return WindowElement(element: element, pid: pid)
+        guard AXUIElementCopyAttributeValue(application, kAXWindowsAttribute as CFString, &value) == .success,
+              let value, CFGetTypeID(value) == CFArrayGetTypeID() else { return [] }
+        let cfArray = value as! CFArray
+        let count = CFArrayGetCount(cfArray)
+        var result: [WindowElement] = []
+        result.reserveCapacity(count)
+        let minimizedKey = kAXMinimizedAttribute as CFString
+        for index in 0..<count {
+            guard let element = AccessibilityService.element(from: AccessibilityService.cfValue(at: index, in: cfArray)) else {
+                continue
+            }
+            AXUIElementSetMessagingTimeout(element, 0.15)
+            var minimizedValue: CFTypeRef?
+            if AXUIElementCopyAttributeValue(element, minimizedKey, &minimizedValue) == .success,
+               (minimizedValue as? Bool) == true {
+                continue
+            }
+            result.append(WindowElement(element: element, pid: pid))
         }
+        return result
     }
 }
