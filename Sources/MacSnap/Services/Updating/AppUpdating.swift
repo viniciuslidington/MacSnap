@@ -16,6 +16,8 @@ struct UpdatePresentation: Equatable {
     var isAvailable = false
     var canCheck = false
     var pendingVersion: String?
+    var lastCheck: Date?
+    var allowsAutomaticInstall = true
     var isUninstallSafe = true
 }
 

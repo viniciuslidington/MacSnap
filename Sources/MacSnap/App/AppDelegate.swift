@@ -14,6 +14,13 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
 
     public func applicationDidFinishLaunching(_ notification: Notification) {
         print("[MacSnap] Starting application...")
+        #if MACSNAP_UPDATE_REHEARSAL
+        #if MACSNAP_REHEARSAL_BUILD_B
+        print("[MacSnap Signing Test] Compiled build B")
+        #else
+        print("[MacSnap Signing Test] Compiled build A")
+        #endif
+        #endif
 
         // Initialize status bar menu
         let updater = SparkleAppUpdater(installationIsBusy: {
@@ -42,7 +49,22 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         )
         self.accessibilityMonitoring = accessibilityMonitoring
-        accessibilityMonitoring.start()
+        menuBarController?.monitoring = accessibilityMonitoring
+        accessibilityMonitoring.onStatusChanged = { [weak self] in
+            self?.menuBarController?.refreshMonitoringState()
+        }
+
+        // Avoid presenting the generic AX prompt over the recovery instructions.
+        let upgraded = Self.recordLaunch(
+            build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String,
+            hasUpdateHistory: updater.presentation.lastCheck != nil
+        )
+        accessibilityMonitoring.start(promptIfNeeded: !upgraded)
+        if upgraded {
+            DispatchQueue.main.async { [weak self] in
+                self?.menuBarController?.offerAccessRecoveryIfNeeded()
+            }
+        }
 
         // Observe application switches to auto-connect adjacent windows and immediately suppress occluded dividers
         if let activationObserver {
@@ -70,6 +92,16 @@ public final class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         print("[MacSnap] Application started; window monitoring follows effective Accessibility permission.")
+    }
+
+    /// Releases before this check only left Sparkle's last check date behind.
+    /// Use build numbers because two releases can share the same display version.
+    static func recordLaunch(build: String?, hasUpdateHistory: Bool, defaults: UserDefaults = .standard) -> Bool {
+        guard let build, let current = Int(build), current > 0 else { return false }
+        let key = "MacSnap.lastLaunchedBuild"
+        let previous = defaults.integer(forKey: key)
+        defaults.set(current, forKey: key)
+        return previous > 0 ? current > previous : hasUpdateHistory
     }
 
     private func scheduleAutoDetectAdjacentWindows(delay: TimeInterval = 0.1) {

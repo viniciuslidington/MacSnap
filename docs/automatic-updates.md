@@ -2,11 +2,17 @@
 
 This implementation uses Sparkle 2.10.1 with EdDSA-authenticated archives and the existing GitHub distribution. There is no annual Apple subscription requirement. It does not establish Developer ID identity or Apple notarization.
 
+## Checking for an update
+
+Open the MacSnap menu and select **Check for Updates…**, even while snapping is paused. A pending offer changes that command to **Update to …**. Sparkle compares internal build numbers, so two offers can have the same display version. Enable scheduled checks under **Updates → Automatically Check for Updates**. Automatic download and installation is a separate opt-in that depends on scheduled checks.
+
+In this source build, the footer includes the build number and **Updates** shows Sparkle's last check time. A down arrow on the menu bar indicates a pending offer. An exclamation mark takes priority if dragging needs attention. Unconfigured builds offer **View Releases…** for manual verification and never start Sparkle.
+
 ## Current readiness
 
 Versions 1.0.8 and 1.0.9 have been published through the approved release pipeline. On 2026-11-01, the installed 1.0.9 application passed recursive signature verification, but macOS TCC logs explicitly rejected its Accessibility access because the previously authorized code requirement did not match the new executable. The pipeline's ad-hoc code signature is tied to a build's code hash; the Sparkle EdDSA archive signature verifies download authenticity but does not preserve TCC authorization across builds. See [Apple's explanation of designated requirements](https://developer.apple.com/documentation/technotes/tn3127-inside-code-signing-requirements).
 
-The maintainer chose to retain free ad-hoc distribution and guide permission renewal when needed. The recovery below is required for affected installations; a successful update/signature check does not establish Accessibility grant continuity. The implementation and rehearsal notes below describe earlier checkpoints, rather than a claim that the current production feed is empty.
+The published channel currently uses free ad-hoc distribution and guides permission renewal when needed. The source now supports a stable self-signed signing certificate for future releases. The recovery below is required for affected installations; a successful update/signature check does not establish Accessibility grant continuity. The implementation and rehearsal notes below describe earlier checkpoints, rather than a claim that the current production feed is empty.
 
 ## Recovering window management after an update
 
@@ -14,9 +20,59 @@ If the menu icon appears but dragging a window produces no layout bar or preview
 
 1. In System Settings → Privacy & Security → Accessibility, remove the existing MacSnap entry and add the currently installed `/Applications/MacSnap.app` again. Enable its access. The old entry can remain visually enabled while macOS denies the new executable.
 2. On version 1.0.9 and earlier, quit and reopen MacSnap after renewing the grant. Those versions attempt event-tap registration only once at launch.
-3. Starting with version 1.0.10, effective trust is checked at launch, on app activation and every two seconds. Capture is retried after native registration failure, stopped when permission is revoked and resumed when access returns. Background checks do not prompt repeatedly, reinstall the app or reset TCC records.
+3. Starting with 1.0.10, MacSnap can resume capture after access returns. In the current source build, **Needs Access** opens instructions to reveal the running app in Finder and open Accessibility settings. After a build change the same guidance appears at startup if snapping is enabled and access is missing. The first upgrade from an older release uses Sparkle’s prior check date as a migration signal.
+4. With access granted, **Reconnecting** means the event tap is unavailable. MacSnap retries every two seconds during recovery and on menu open. If Settings already shows access enabled but the status remains **Needs Access**, choose **Restart MacSnap** in the recovery dialog to reload effective permission. Healthy monitoring uses a 60-second fallback plus activation and permission notifications. If the menu shows **Active** but a normal window still will not snap, select **Restart Drag Monitoring**. This replaces the capture session without changing preferences or reinstalling the app.
 
-This process keeps the existing installation and preferences. It does not grant permissions programmatically or bypass macOS security. Automatically preserving the existing grant would require a signing identity that remains stable across releases; that is not provided by the current ad-hoc pipeline.
+This process keeps the existing installation and preferences. It does not grant permissions programmatically or bypass macOS security. Preserving the grant across updates requires a stable signing identity. The new release workflow pins a self-signed certificate, while builds already published use ad-hoc signatures.
+
+## Update path verification
+
+Using isolated Sparkle 2.10.1 clients against the production feed, build 12 discovered 1.0.12 (build 13) and build 13 had no newer offer. Both release archives passed signature, length, version and bundle checks. The ad-hoc designated requirement of build 12 rejected build 13. This verifies a change of code identity. It does not establish the TCC result on a particular Mac. This check did not replace a live installation.
+
+## Self-signed certificate rehearsal — 2026-12-22
+
+A separate AppKit test application used the bundle identifier `local.macsnap.signingpilot` on Apple silicon/macOS 27.2.1. A temporary RSA code-signing certificate was generated in an isolated keychain. Its designated requirement pinned the bundle identifier and the leaf certificate fingerprint. The certificate was never added to system trust settings.
+
+| Transition | Effective Accessibility | Native drag event tap |
+|---|---|---|
+| Build 1, before manual authorization | Denied | Unavailable |
+| Build 1, after user authorization | Granted | Created |
+| Build 1 → 2, application replacement | Granted on launch | Created |
+| Build 2 → 3, application replacement | Granted on launch | Created |
+| Build 3 → 4, application replacement | Granted on launch | Created |
+| Build 4 → 5, Sparkle signed ZIP installation on quit and reopen | Granted on launch | Created |
+
+Build 3 also reported a brief denied/granted transition during subsequent manual interaction with the permission controls. Its first launch already reported a grant. The Sparkle transition completed with the same certificate and an ephemeral EdDSA key. The downloaded archive passed Sparkle signature verification. The installed executable matched build 5 byte-for-byte and its recursive code signature verified.
+
+Gatekeeper assessment rejected the self-signed application and certificate verification reported that the certificate was untrusted. This confirms a free approach can preserve Accessibility across updates on this Mac without importing a trusted certificate, but it does not remove the initial Gatekeeper barrier. A full MacSnap update under the new signing identity, a first installation from the public download on another Mac and older supported macOS versions still need validation. Migrating the existing ad-hoc installations will require authorizing the new identity once. Do not deploy the disposable test key or change the production signing policy on the strength of this isolated result alone.
+
+## Full-app stable-signing rehearsal — 2026-12-22
+
+Two independently compiled MacSnap builds (0.0.1 and 0.0.2) were packaged using the production assembly code, an isolated self-signed certificate, and a disposable EdDSA key. The maintainer granted Accessibility to build 1 and confirmed that dragging a window snapped it into position. Sparkle fetched the local appcast through the normal **Check for Updates…** menu and installed build 2. The installed executable SHA-256 matched the tested candidate. Both the embedded certificate requirement and recursive signature verified. CoreGraphics reported an enabled drag event tap in build 2, and the maintainer confirmed that window snapping worked without renewing permission. The ordinary public app was kept separate.
+
+An additional ad-hoc migration using the same test bundle identifier and EdDSA key downloaded and installed the exact certificate-signed build 2 through Sparkle's automatic check and install-on-quit. The old permission appeared enabled in Settings, while the newly signed process had no event tap. The test's Option snapping preference survived the replacement. After the stale test authorization was removed and the new signed app was added again, reopening the app restored the enabled drag event tap. The original installed MacSnap was then restarted, and its own event tap remained enabled. Earlier in this migration rehearsal, an ad-hoc process required reopening after the user enabled Accessibility. The recovery dialog now also offers a normal restart of MacSnap, with a bounded helper that waits for the old process to exit before relaunching it. Future staging builds use a distinct bundle filename so the ordinary and test app entries are easier to identify.
+
+## Preparing the permanent release identity
+
+The release workflow now requires an encrypted PKCS#12 signing identity and the public SHA-1 certificate fingerprint used by macOS designated requirements. Use the same certificate and private key for every release. The exact certificate is part of the designated requirement, so generating a new certificate with the same name or key is still an identity change. Keep an encrypted backup and arrange certificate renewal before it expires.
+
+1. Generate the permanent certificate in a protected folder outside the repository:
+
+   ```bash
+   python3 scripts/signing-identity.py create --output "$HOME/.macsnap-release-signing"
+   ```
+
+   The command prompts for a password and writes `identity.p12`, the public certificate and `fingerprint.txt`. Back up the encrypted identity and its password separately.
+
+2. Set the GitHub Actions repository variable `MACSNAP_SIGNING_CERTIFICATE_SHA1` to the contents of `fingerprint.txt`. Set repository secrets `MACSNAP_SIGNING_P12_BASE64` (base64 encoding of the encrypted PKCS#12 file) and `MACSNAP_SIGNING_P12_PASSWORD` (its password). The Sparkle EdDSA key pair and existing public update channel remain separate.
+
+3. Candidate preparation imports the identity into a disposable keychain, signs the app, and verifies the embedded designated requirement. Publication independently checks that requirement against the pinned fingerprint. Missing configuration, incorrect passwords or a different signer fail the workflow.
+
+4. Rehearse the exact draft ZIP and DMG on a separate staging profile before approving public distribution. Existing ad-hoc installs may need to authorize the new signature once. Keep the recovery instructions in the release notes.
+
+The self-signed certificate does not provide Apple notarization. Gatekeeper can require first-launch approval for the public download. The documented test used the untrusted certificate without adding trust settings. Never send the signing identity to users or require them to trust a certificate globally.
+
+To repeat the isolated full-app rehearsal on a Mac, run `python3 scripts/prepare-signing-rehearsal.py`. It produces two separately compiled builds, signs both with a temporary identity, signs the local Sparkle feed, deletes the temporary key material and prints the rehearsal directory. Start its local HTTP server with the port in `verification.json`, then open `installed/MacSnap Signing Test.app` after quitting the ordinary MacSnap. The distinct bundle filename also helps distinguish the test app in Accessibility settings. The staging build uses the distinct `com.viniciuslidington.MacSnap.SigningTest` identity and its own preferences. The loopback HTTP exception is enabled only when compiling the rehearsal build. Normal builds still require HTTPS.
 
 ## Historical implementation checkpoints
 
@@ -51,7 +107,7 @@ The bundle assembler injects only the public key. Missing/malformed keys, key/ar
 
 ## Candidate and publication lifecycle
 
-1. A reviewed release tag or a manual **Prepare MacSnap Release** run builds/tests the universal app, embeds Sparkle and its license, signs the app ad-hoc and packages the same signed app into a ZIP and a drag-to-Applications DMG. The final ZIP is signed for Sparkle updates; the DMG is verified without changing the app's signature.
+1. A reviewed release tag or a manual **Prepare MacSnap Release** run builds/tests the universal app, embeds Sparkle and its license, signs the app with the pinned certificate and packages the same signed app into a ZIP and a drag-to-Applications DMG. The final ZIP is signed for Sparkle updates; the DMG is verified without changing the app's signature.
 2. Candidate preparation generates the appcast through Sparkle's tool, preserves existing offers and verifies the final archive against the configured public key. The draft release contains `MacSnap.app.zip`, `MacSnap.dmg`, `appcast.xml` and `SHA256.txt` with both artifact digests. It remains unpublished. Existing releases/assets are never overwritten; an incomplete draft requires deliberate maintainer recovery before retrying its tag.
 3. Test the exact candidate ZIP with a separate staging feed/profile and rehearse installation from the candidate DMG. Sparkle supports a maintainer-controlled alternative feed through its documented updater feed settings/delegate; do not replace public feed content to perform a test. A draft download URL requires GitHub authentication and is not a usable public Sparkle enclosure, so staging must serve the downloaded candidate bytes at a test location, with matching signature/length.
 4. Record the full acceptance result, then explicitly run **Publish Approved MacSnap Release** with the candidate `tag`, the tested ZIP's `archive_sha256` and the tested DMG's `dmg_sha256`. Before promoting that existing draft, it verifies both digests, the ZIP's EdDSA signature, the extracted app's code signature, the DMG's exact app payload against the extracted ZIP, and the non-regressing feed. It does not rebuild the approved candidate. See [DMG build and verification details](dmg-installer.md).

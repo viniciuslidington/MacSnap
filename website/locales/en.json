@@ -122,7 +122,7 @@
     "native_tiling_image_alt": "macOS window tiling settings in English, with the edge, menu bar, Option drag, and tiled window margin switches turned off.",
     "native_tiling_image_caption": "Visual reference: turn off the first three options listed above. Labels may vary with your macOS version.",
     "independently_distributed": "Why does macOS show this warning?",
-    "ad_hoc_notice_prefix": "MacSnap is currently ad hoc signed, without a Developer ID certificate or Apple notarization. This warning means Apple could not verify the app; it does not mean malware was detected.",
+    "ad_hoc_notice_prefix": "MacSnap is distributed without a Developer ID certificate or Apple notarization. This warning means Apple could not verify the app; it does not mean malware was detected.",
     "notarization_cost": "Apple's standard Developer Program membership costs US$99 per year, with regional pricing. This independent project currently distributes without that membership, and MacSnap remains free and open source.",
     "apple_program_link": "See Apple's membership details",
     "trust_explanation": "Open source means you can inspect the code, not that Apple reviewed it or guaranteed safety. Check the release source before allowing the app.",

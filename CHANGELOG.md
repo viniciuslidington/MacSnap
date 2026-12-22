@@ -1,5 +1,24 @@
 # Changelog
 
+## [1.0.13] - 2026-12-22
+
+### Added
+
+- Native AppKit Liquid Glass for the floating layout bar and paired resize handle on macOS 26 and later, with an AppKit material fallback for earlier macOS versions.
+- Update status and build number in the menu, including the last update check and a pending update indicator.
+- Guided Accessibility recovery and a Restart MacSnap action when macOS needs a process restart to refresh authorization.
+
+### Changed
+
+- Releases use a pinned, stable self-signed code-signing certificate with Sparkle's existing EdDSA archive verification. Existing ad-hoc installations may need one Accessibility reauthorization when migrating to this identity.
+- Simplified menu controls with system symbols and native buttons, coordinated snap-preview highlights with the system accent color, and respected Reduce Motion for snap-bar transitions.
+- Release preparation builds against the macOS 26 SDK while retaining macOS 13 as the minimum deployment target and verifying the exact signed ZIP and DMG before publication.
+
+### Fixed
+
+- The menu reports missing Accessibility permission and inactive drag capture accurately, retries disabled event taps, and offers a manual capture restart.
+- Stale recovery timers and snap-bar dismissal callbacks cannot interrupt a newer interaction.
+
 ## [1.0.12] - 2026-11-29
 
 ### Changed

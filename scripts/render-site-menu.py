@@ -19,10 +19,10 @@ func renderWebsiteMenu(to path: String, version: String) throws {
     var sections: [NSView] = []
     appearance.performAsCurrentDrawingAppearance {
       sections = [
-        MenuHeaderView(width: width, isMasterEnabled: true, isAccessibilityGranted: true,
+        MenuHeaderView(width: width, isMasterEnabled: true, isAccessibilityGranted: true, isMonitoringActive: true,
                        onMasterToggle: { _ in }, onOpenAccessibility: {}),
         QuickSnapSectionView(width: width, onSelectZone: { _ in }),
-        ControllersSectionView(width: width, isTopBarEnabled: true, isEdgeSnapEnabled: true,
+        ControllersSectionView(width: width, isMasterEnabled: true, isTopBarEnabled: true, isEdgeSnapEnabled: true,
                                isDividerEnabled: true, isOptionSnapEnabled: false,
                                onToggleTopBar: { _ in }, onToggleEdgeSnap: { _ in },
                                onToggleDivider: { _ in }, onToggleOption: { _ in },

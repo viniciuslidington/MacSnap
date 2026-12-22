@@ -174,15 +174,20 @@ struct SnapGeometryTests {
     }
 
     @MainActor
-    @Test func testSnapLayoutBarWindowAndPreviewViewHierarchy() {
+    @Test func testSnapLayoutBarWindowAndPreviewViewHierarchy() throws {
         let barWindow = SnapLayoutBarWindow()
-        let barView = barWindow.contentView
-        #expect(barView != nil)
-        #expect(barView?.subviews.count == 2)
-        // Subview 0 is the blur backdrop (NSVisualEffectView)
-        // Subview 1 is the cards canvas, ensuring items are never obscured
-        #expect(barView?.subviews.first is NSVisualEffectView)
-        #expect(barView?.subviews.last is SnapBarCanvasView)
+        let barView = try #require(barWindow.contentView as? SnapLayoutBarView)
+        #expect(barView.subviews.count == 1)
+        let material = try #require(barView.subviews.first)
+        let canvas = try #require(try floatingContent(in: material) as? SnapBarCanvasView)
+        for state in [BarPresentationState.pill, .expanded, .pill] {
+            barView.presentationState = state
+            let size = state == .pill ? CGSize(width: 220, height: 24) : CGSize(width: 680, height: 94)
+            barWindow.setContentSize(size)
+            barView.layoutSubtreeIfNeeded()
+            #expect(material.frame == barView.bounds)
+            #expect(canvas.bounds.size == size)
+        }
 
         let previewWindow = PreviewOverlayWindow()
         let previewView = previewWindow.contentView
@@ -193,6 +198,42 @@ struct SnapGeometryTests {
 
         // Ensures the modal sits strictly in front of the preview rectangle
         #expect(barWindow.level > previewWindow.level)
+    }
+
+    @MainActor
+    private func floatingContent(in material: NSView) throws -> NSView? {
+        #if canImport(AppKit, _version: 2600)
+        if #available(macOS 26, *) {
+            let glass = try #require(material as? NSGlassEffectView)
+            return glass.contentView
+        }
+        #endif
+        let blur = try #require(material as? NSVisualEffectView)
+        #expect(blur.blendingMode == .behindWindow)
+        return blur.subviews.first
+    }
+
+    @MainActor
+    @Test func testDividerOwnsDragOverGlassInBothOrientations() throws {
+        let window = DividerHandleWindow()
+        let view = try #require(window.contentView as? DividerCustomView)
+        let material = try #require(view.subviews.first)
+        let grip = try #require(try floatingContent(in: material))
+        view.alphaValue = 1
+        for orientation in [SplitOrientation.horizontal, .vertical] {
+            view.orientation = orientation
+            let size = orientation == .horizontal ? CGSize(width: 24, height: 500) : CGSize(width: 500, height: 24)
+            window.setContentSize(size)
+            view.layoutSubtreeIfNeeded()
+            let center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+            #expect(material.frame.contains(center))
+            #expect(view.bounds.contains(material.frame))
+            #expect(grip.bounds.size == material.bounds.size)
+            #expect(view.hitTest(center) === view)
+            window.isOccludedAtPoint = { _ in true }
+            #expect(view.hitTest(center) == nil)
+            window.isOccludedAtPoint = nil
+        }
     }
 
     @MainActor

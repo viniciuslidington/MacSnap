@@ -109,28 +109,38 @@ final class DividerCustomView: NSView {
         didSet {
             guard orientation != oldValue else { return }
             window?.invalidateCursorRects(for: self)
+            needsLayout = true
             needsDisplay = true
         }
     }
 
     private var isHovered = false
-    var isDragging = false
+    private let grip = DividerGripView()
+    private lazy var handle = FloatingControlMaterial.makeView(content: grip, cornerRadius: 7)
+    var isDragging = false {
+        didSet {
+            guard isDragging != oldValue else { return }
+            grip.isDragging = isDragging
+            needsDisplay = true
+        }
+    }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
         alphaValue = 0.0 // Hidden by default to keep the desktop clean
-        setupTrackingArea()
+        setupHandle()
     }
 
     required init?(coder: NSCoder) {
         super.init(coder: coder)
         wantsLayer = true
         alphaValue = 0.0
-        setupTrackingArea()
+        setupHandle()
     }
 
-    private func setupTrackingArea() {
+    private func setupHandle() {
+        addSubview(handle)
         let trackingArea = NSTrackingArea(
             rect: .zero,
             options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
@@ -162,7 +172,8 @@ final class DividerCustomView: NSView {
         if let isOccluded = dividerWindow?.isOccludedAtPoint, isOccluded(screenPoint) {
             return nil
         }
-        return super.hitTest(point)
+        // The material and grip are decorative. The entire seam owns the drag.
+        return super.hitTest(point) == nil ? nil : self
     }
 
     override func resetCursorRects() {
@@ -282,133 +293,46 @@ final class DividerCustomView: NSView {
         dividerWindow?.onDividerReleased?()
     }
 
+    override func layout() {
+        super.layout()
+        let size = orientation == .horizontal ? CGSize(width: 14, height: 56) : CGSize(width: 56, height: 14)
+        handle.frame = CGRect(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2,
+                              width: size.width, height: size.height)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+        guard isHovered || isDragging || alphaValue > 0.01 else { return }
 
-        let isActive = isHovered || isDragging
-        guard isActive || alphaValue > 0.01 else { return }
-
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-
-        // 1. Translucent glass divider line along the window intersection (matching modal glass style)
-        let activeLineColor: NSColor
-        if isDark {
-            activeLineColor = isDragging
-                ? NSColor(white: 1.0, alpha: 0.28)
-                : NSColor(white: 1.0, alpha: 0.16)
-        } else {
-            activeLineColor = isDragging
-                ? NSColor(white: 0.0, alpha: 0.22)
-                : NSColor(white: 0.0, alpha: 0.12)
+        // Leave a gap behind the grip and stop short of the windows' rounded corners.
+        let line = NSBezierPath()
+        let sideBySide = orientation == .horizontal
+        let length = sideBySide ? bounds.height : bounds.width
+        guard length > 104 else { return }
+        func point(_ offset: CGFloat) -> CGPoint {
+            sideBySide ? CGPoint(x: bounds.midX, y: offset) : CGPoint(x: offset, y: bounds.midY)
         }
+        line.move(to: point(20))
+        line.line(to: point(length / 2 - 32))
+        line.move(to: point(length / 2 + 32))
+        line.line(to: point(length - 20))
+        line.lineWidth = isDragging ? 2 : 1
+        line.lineCapStyle = .round
+        (isDragging ? NSColor.controlAccentColor : NSColor.secondaryLabelColor).setStroke()
+        line.stroke()
+    }
+}
 
-        // Inset so the divider line stops before the window corner radiuses curve away
-        let cornerInset: CGFloat = 20.0
+private final class DividerGripView: NSView {
+    var isDragging = false {
+        didSet { needsDisplay = true }
+    }
 
-        if orientation == .horizontal {
-            let lineX = bounds.midX
-            let linePath = NSBezierPath()
-            let startY = cornerInset
-            let endY = max(cornerInset, bounds.height - cornerInset)
-            linePath.move(to: CGPoint(x: lineX, y: startY))
-            linePath.line(to: CGPoint(x: lineX, y: endY))
-            linePath.lineWidth = 1.0
-            linePath.lineCapStyle = .round
-            activeLineColor.setStroke()
-            linePath.stroke()
-        } else {
-            let lineY = bounds.midY
-            let linePath = NSBezierPath()
-            let startX = cornerInset
-            let endX = max(cornerInset, bounds.width - cornerInset)
-            linePath.move(to: CGPoint(x: startX, y: lineY))
-            linePath.line(to: CGPoint(x: endX, y: lineY))
-            linePath.lineWidth = 1.0
-            linePath.lineCapStyle = .round
-            activeLineColor.setStroke()
-            linePath.stroke()
-        }
-
-        // 2. Central Apple Glass pill handle matching the modal's glass design and transparency
-        let pillRect: NSRect
-        let pillW: CGFloat = 7.0
-        let pillH: CGFloat = 54.0
-        let cornerRadius: CGFloat = 3.5
-
-        if orientation == .horizontal {
-            pillRect = NSRect(
-                x: (bounds.width - pillW) / 2.0,
-                y: (bounds.height - pillH) / 2.0,
-                width: pillW,
-                height: pillH
-            )
-        } else {
-            pillRect = NSRect(
-                x: (bounds.width - pillH) / 2.0,
-                y: (bounds.height - pillW) / 2.0,
-                width: pillH,
-                height: pillW
-            )
-        }
-
-        NSGraphicsContext.saveGraphicsState()
-
-        // Soft ambient glass shadow
-        let shadow = NSShadow()
-        shadow.shadowColor = NSColor.black.withAlphaComponent(isDark ? 0.35 : 0.15)
-        shadow.shadowOffset = NSSize(width: 0, height: -1.0)
-        shadow.shadowBlurRadius = 4.0
-        shadow.set()
-
-        let path = NSBezierPath(roundedRect: pillRect, xRadius: cornerRadius, yRadius: cornerRadius)
-
-        // Glass background tint (matching the modal's Apple Glass palette)
-        let pillFillColor: NSColor
-        if isDark {
-            pillFillColor = isDragging
-                ? NSColor(white: 0.18, alpha: 0.62)
-                : NSColor(white: 0.14, alpha: 0.42)
-        } else {
-            pillFillColor = isDragging
-                ? NSColor(white: 1.0, alpha: 0.72)
-                : NSColor(white: 1.0, alpha: 0.50)
-        }
-        pillFillColor.setFill()
-        path.fill()
-
-        NSGraphicsContext.restoreGraphicsState()
-
-        // Outer glass rim border
-        let pillStrokeColor: NSColor
-        if isDark {
-            pillStrokeColor = isDragging
-                ? NSColor(white: 1.0, alpha: 0.36)
-                : NSColor(white: 1.0, alpha: 0.22)
-        } else {
-            pillStrokeColor = isDragging
-                ? NSColor(white: 0.0, alpha: 0.22)
-                : NSColor(white: 0.0, alpha: 0.14)
-        }
-        pillStrokeColor.setStroke()
-        path.lineWidth = 0.8
-        path.stroke()
-
-        // Subtle specular highlight on top / edge
-        let highlightPath = NSBezierPath()
-        if orientation == .horizontal {
-            let hX = pillRect.minX + 1.2
-            highlightPath.move(to: CGPoint(x: hX, y: pillRect.minY + 4))
-            highlightPath.line(to: CGPoint(x: hX, y: pillRect.maxY - 4))
-        } else {
-            let hY = pillRect.maxY - 1.2
-            highlightPath.move(to: CGPoint(x: pillRect.minX + 4, y: hY))
-            highlightPath.line(to: CGPoint(x: pillRect.maxX - 4, y: hY))
-        }
-        let highlightColor = isDark
-            ? NSColor(white: 1.0, alpha: 0.25)
-            : NSColor(white: 1.0, alpha: 0.60)
-        highlightColor.setStroke()
-        highlightPath.lineWidth = 0.75
-        highlightPath.stroke()
+    override func draw(_ dirtyRect: NSRect) {
+        super.draw(dirtyRect)
+        let inset = bounds.width < bounds.height ? CGSize(width: 5.5, height: 15) : CGSize(width: 15, height: 5.5)
+        let rect = bounds.insetBy(dx: inset.width, dy: inset.height)
+        (isDragging ? NSColor.controlAccentColor : NSColor.labelColor).setFill()
+        NSBezierPath(roundedRect: rect, xRadius: 1.5, yRadius: 1.5).fill()
     }
 }

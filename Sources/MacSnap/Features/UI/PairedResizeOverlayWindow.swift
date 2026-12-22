@@ -204,6 +204,7 @@ final class PairedBlurPanel: NSView {
         visualEffectView.alphaValue = 1.0
         addSubview(visualEffectView)
 
+        canvasView.wantsLayer = true
         addSubview(canvasView)
 
         // Center app icon
@@ -217,7 +218,7 @@ final class PairedBlurPanel: NSView {
         titleLabel.alignment = .center
         titleLabel.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
         titleLabel.textColor = NSColor.labelColor
-        titleLabel.shadow = createDropShadow(radius: 4.0, opacity: 0.30)
+        titleLabel.lineBreakMode = .byTruncatingTail
         addSubview(titleLabel)
     }
 
@@ -244,13 +245,15 @@ final class PairedBlurPanel: NSView {
         let iconSize: CGFloat = 64.0
         let labelHeight: CGFloat = 18.0
         let spacing: CGFloat = 8.0
-        let totalContentHeight = iconSize + spacing + labelHeight
+        let totalContentHeight = (iconImageView.isHidden ? 0 : iconSize)
+            + (titleLabel.isHidden ? 0 : labelHeight)
+            + (iconImageView.isHidden || titleLabel.isHidden ? 0 : spacing)
 
         let startY = (b.height - totalContentHeight) / 2.0
         let iconX = (b.width - iconSize) / 2.0
 
         titleLabel.frame = CGRect(x: 16.0, y: startY, width: max(0, b.width - 32.0), height: labelHeight)
-        iconImageView.frame = CGRect(x: iconX, y: startY + labelHeight + spacing, width: iconSize, height: iconSize)
+        iconImageView.frame = CGRect(x: iconX, y: startY + totalContentHeight - iconSize, width: iconSize, height: iconSize)
     }
 
     private func createDropShadow(radius: CGFloat, opacity: Float) -> NSShadow {
@@ -262,68 +265,19 @@ final class PairedBlurPanel: NSView {
     }
 }
 
-/// GPU-backed CALayer overlay for frosted glass tint, rim border, and top specular reflection.
+/// A quiet background keeps the two application identities legible while resizing.
 final class PairedBlurCanvasView: NSView {
-    private let cornerRadius: CGFloat = 14.0
-    private let topHighlightLayer = CALayer()
+    override var wantsUpdateLayer: Bool { true }
 
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        setupLayers()
-    }
-
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        setupLayers()
-    }
-
-    private func setupLayers() {
-        wantsLayer = true
-        layer?.cornerRadius = cornerRadius
-        layer?.masksToBounds = true
-        layer?.borderWidth = 1.0
-        layer?.addSublayer(topHighlightLayer)
-        updateColors()
-    }
-
-    override func layout() {
-        super.layout()
-        CATransaction.begin()
-        CATransaction.setDisableActions(true)
-        let b = bounds
-        let showHighlight = b.height > 20 && b.width > 32
-        topHighlightLayer.isHidden = !showHighlight
-        if showHighlight {
-            topHighlightLayer.frame = CGRect(
-                x: 16.0,
-                y: b.height - 2.0,
-                width: max(0, b.width - 32.0),
-                height: 1.0
-            )
-        }
-        CATransaction.commit()
+    override func updateLayer() {
+        layer?.backgroundColor = NSColor.windowBackgroundColor.withAlphaComponent(0.66).cgColor
+        layer?.cornerRadius = 14
+        layer?.borderWidth = 1
+        layer?.borderColor = NSColor.separatorColor.cgColor
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
-        updateColors()
-    }
-
-    private func updateColors() {
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            CATransaction.begin()
-            CATransaction.setDisableActions(true)
-            layer?.backgroundColor = (isDark
-                ? NSColor(white: 0.14, alpha: 0.68)
-                : NSColor(white: 0.94, alpha: 0.72)).cgColor
-            layer?.borderColor = (isDark
-                ? NSColor(white: 1.0, alpha: 0.28)
-                : NSColor(white: 0.0, alpha: 0.18)).cgColor
-            topHighlightLayer.backgroundColor = (isDark
-                ? NSColor(white: 1.0, alpha: 0.40)
-                : NSColor(white: 1.0, alpha: 0.75)).cgColor
-            CATransaction.commit()
-        }
+        needsDisplay = true
     }
 }

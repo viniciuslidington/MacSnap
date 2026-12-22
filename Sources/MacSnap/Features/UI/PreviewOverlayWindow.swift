@@ -38,6 +38,7 @@ public final class PreviewOverlayWindow: NSWindow {
         presentationGeneration &+= 1
         self.currentTargetRect = targetRect
 
+        let animate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         if !self.isVisible {
             self.setFrame(targetRect, display: true)
             self.alphaValue = 0.0
@@ -45,13 +46,13 @@ public final class PreviewOverlayWindow: NSWindow {
             self.orderFrontRegardless()
 
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.15
+                context.duration = animate ? 0.15 : 0
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 self.animator().alphaValue = 0.92
             }
         } else {
             NSAnimationContext.runAnimationGroup { context in
-                context.duration = animated ? 0.12 : 0
+                context.duration = animate ? 0.12 : 0
                 context.timingFunction = CAMediaTimingFunction(name: .easeOut)
                 // Crossing a gap can start dismiss() immediately before this selection.
                 // Supersede its fade as well as its stale completion callback.
@@ -80,8 +81,7 @@ public final class PreviewOverlayWindow: NSWindow {
     }
 }
 
-/// Custom view that renders the preview zone in Apple Glass UI styling,
-/// utilizing translucent frosted glass, subtle light-gray depth, and specular edge reflections.
+/// Keep large previews on a standard material beneath the floating controls.
 final class PreviewContentView: NSView {
     private let visualEffectView = NSVisualEffectView()
     private let canvasView = PreviewOverlayCanvasView()
@@ -121,7 +121,7 @@ final class PreviewContentView: NSView {
     }
 }
 
-/// GPU-backed CALayer overlay for borders and specular glow on top of NSVisualEffectView.
+/// The destination outline shares the selected layout slot’s system accent.
 final class PreviewOverlayCanvasView: NSView {
     private let margin: CGFloat = 8.0
     private let cornerRadius: CGFloat = 16.0
@@ -141,8 +141,8 @@ final class PreviewOverlayCanvasView: NSView {
     private func setupLayers() {
         wantsLayer = true
         outerLayer.cornerRadius = cornerRadius
-        outerLayer.borderWidth = 1.4
-        innerGlowLayer.cornerRadius = max(0, cornerRadius - 1.5)
+        outerLayer.borderWidth = 2
+        innerGlowLayer.cornerRadius = cornerRadius - 2
         innerGlowLayer.borderWidth = 0.8
         layer?.addSublayer(outerLayer)
         layer?.addSublayer(innerGlowLayer)
@@ -158,7 +158,7 @@ final class PreviewOverlayCanvasView: NSView {
         outerLayer.isHidden = !hasInner
         if hasInner {
             outerLayer.frame = innerRect
-            let glowRect = innerRect.insetBy(dx: 1.5, dy: 1.5)
+            let glowRect = innerRect.insetBy(dx: 2, dy: 2)
             let hasGlow = glowRect.width > 0 && glowRect.height > 0
             innerGlowLayer.isHidden = !hasGlow
             if hasGlow {
@@ -176,19 +176,13 @@ final class PreviewOverlayCanvasView: NSView {
     }
 
     private func updateColors() {
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             CATransaction.begin()
             CATransaction.setDisableActions(true)
-            outerLayer.backgroundColor = (isDark
-                ? NSColor(white: 1.0, alpha: 0.06)
-                : NSColor(white: 1.0, alpha: 0.10)).cgColor
-            outerLayer.borderColor = (isDark
-                ? NSColor(white: 1.0, alpha: 0.45)
-                : NSColor(white: 0.20, alpha: 0.28)).cgColor
-            innerGlowLayer.borderColor = (isDark
-                ? NSColor(white: 1.0, alpha: 0.12)
-                : NSColor(white: 1.0, alpha: 0.35)).cgColor
+            let accent = NSColor.controlAccentColor
+            outerLayer.backgroundColor = accent.withAlphaComponent(0.10).cgColor
+            outerLayer.borderColor = accent.withAlphaComponent(0.85).cgColor
+            innerGlowLayer.borderColor = NSColor.windowBackgroundColor.cgColor
             CATransaction.commit()
         }
     }
