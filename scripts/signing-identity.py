@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -66,7 +67,10 @@ def imported_identity(p12_bytes, password):
         keychain_password = secrets.token_urlsafe(32)
         try:
             run_private(["security", "create-keychain", "-p", keychain_password, str(keychain)])
+            run_private(["security", "set-keychain-settings", "-lut", "21600", str(keychain)])
             run_private(["security", "unlock-keychain", "-p", keychain_password, str(keychain)])
+            # Older codesign versions also consult the user keychain search list.
+            run_private(["security", "list-keychains", "-d", "user", "-s", str(keychain), *search_list])
             run_private(["security", "import", str(p12), "-k", str(keychain), "-f", "pkcs12",
                          "-P", password, "-T", "/usr/bin/codesign"])
             run_private(["security", "set-key-partition-list", "-S", "apple-tool:,apple:", "-s",
@@ -78,9 +82,9 @@ def imported_identity(p12_bytes, password):
             run_private(["security", "list-keychains", "-d", "user", "-s", *search_list])
 
 
-def assemble(args):
-    fingerprint = os.environ.get("MACSNAP_SIGNING_CERTIFICATE_SHA1", "").strip()
-    if not re.fullmatch(r"[a-fA-F0-9]{40}", fingerprint):
+def load_identity():
+    fingerprint = os.environ.get("MACSNAP_SIGNING_CERTIFICATE_SHA1", "").strip().upper()
+    if not re.fullmatch(r"[A-F0-9]{40}", fingerprint):
         raise ValueError("Configure MACSNAP_SIGNING_CERTIFICATE_SHA1 with the pinned certificate fingerprint")
     try:
         p12 = base64.b64decode(os.environ.get("MACSNAP_SIGNING_P12_BASE64", ""), validate=True)
@@ -89,17 +93,74 @@ def assemble(args):
     password = os.environ.get("MACSNAP_SIGNING_P12_PASSWORD", "")
     if not p12 or not password:
         raise ValueError("Configure the encrypted PKCS#12 identity and its password")
-    with imported_identity(p12, password) as keychain:
-        child_env = {key: value for key, value in os.environ.items()
-                     if key not in {"MACSNAP_SIGNING_P12_BASE64", "MACSNAP_SIGNING_P12_PASSWORD"}}
-        subprocess.run([sys.executable, str(ROOT / "scripts/update-distribution.py"), "assemble",
-                        "--signing-certificate", fingerprint, "--signing-keychain", str(keychain),
-                        *args], check=True, env=child_env)
+    return fingerprint, p12, password
+
+
+def preflight(keychain, fingerprint, folder):
+    target = folder / "probe"
+    shutil.copyfile("/bin/echo", target)
+    target.chmod(0o700)
+    command = ["codesign", "--force", "--sign", fingerprint, "--keychain", str(keychain), str(target)]
+    result = subprocess.run(command, capture_output=True, text=True)
+    if result.returncode:
+        print("Signing probe failed:", result.stderr.strip(), flush=True)
+        return False
+    subprocess.run(["codesign", "--verify", "--strict",
+                    '-R=certificate leaf = H"' + fingerprint.lower() + '"', str(target)], check=True)
+    return True
+
+
+@contextmanager
+def usable_identity(keychain, fingerprint):
+    identities = run_private(["security", "find-identity", "-p", "codesigning", str(keychain)]).decode()
+    if fingerprint not in identities:
+        raise RuntimeError("The imported keychain does not contain the pinned code-signing identity")
+    with tempfile.TemporaryDirectory(prefix="macsnap-signing-probe-") as folder:
+        folder = Path(folder)
+        if preflight(keychain, fingerprint, folder):
+            print("Pinned signing identity verified.", flush=True)
+            yield
+            return
+
+        # Some hosted macOS versions require a trusted signing identity. Limit
+        # any temporary trust to code signing on a disposable GitHub VM only.
+        if os.environ.get("GITHUB_ACTIONS") != "true" or os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+            raise RuntimeError("The local codesign signing probe failed")
+        certificate = folder / "signer.pem"
+        certificate.write_bytes(run_private(["security", "find-certificate", "-a", "-p", str(keychain)]))
+        der = run_private(["openssl", "x509", "-in", str(certificate), "-outform", "der"])
+        if hashlib.sha1(der).hexdigest().upper() != fingerprint:
+            raise RuntimeError("Imported certificate differs from the expected pin")
+        system_keychain = "/Library/Keychains/System.keychain"
+        print("Applying temporary code-signing-only trust on the disposable runner.", flush=True)
+        run_private(["sudo", "-n", "security", "add-trusted-cert", "-d", "-r", "trustRoot",
+                     "-p", "codeSign", "-k", system_keychain, str(certificate)])
+        try:
+            if not preflight(keychain, fingerprint, folder):
+                raise RuntimeError("The pinned identity could not sign on the hosted runner")
+            yield
+        finally:
+            run_private(["sudo", "-n", "security", "remove-trusted-cert", "-d", str(certificate)])
+            run_private(["sudo", "-n", "security", "delete-certificate", "-Z", fingerprint, system_keychain])
+
+
+def assemble(args=None):
+    fingerprint, p12, password = load_identity()
+    with imported_identity(p12, password) as keychain, usable_identity(keychain, fingerprint):
+        if args is not None:
+            child_env = {key: value for key, value in os.environ.items()
+                         if key not in {"MACSNAP_SIGNING_P12_BASE64", "MACSNAP_SIGNING_P12_PASSWORD"}}
+            subprocess.run([sys.executable, str(ROOT / "scripts/update-distribution.py"), "assemble",
+                            "--signing-certificate", fingerprint, "--signing-keychain", str(keychain),
+                            *args], check=True, env=child_env)
 
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "assemble":
         assemble(sys.argv[2:])
+        return
+    if len(sys.argv) == 2 and sys.argv[1] == "check":
+        assemble()
         return
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["create"])

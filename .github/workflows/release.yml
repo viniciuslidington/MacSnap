@@ -44,6 +44,11 @@ jobs:
           assert len(base64.b64decode(os.environ['MACSNAP_UPDATE_PUBLIC_KEY'], validate=True)) == 32, 'Configure the public update key first'
           assert re.fullmatch(r'[a-fA-F0-9]{40}', os.environ['MACSNAP_SIGNING_CERTIFICATE_SHA1']), 'Configure the stable signing certificate pin first'
           PY
+      - name: Check pinned signing identity
+        env:
+          MACSNAP_SIGNING_P12_BASE64: ${{ secrets.MACSNAP_SIGNING_P12_BASE64 }}
+          MACSNAP_SIGNING_P12_PASSWORD: ${{ secrets.MACSNAP_SIGNING_P12_PASSWORD }}
+        run: python3 scripts/signing-identity.py check
       - name: Test app and distribution policies
         run: |
           swift test
@@ -74,7 +79,7 @@ jobs:
           import os, pathlib, re
           changelog = pathlib.Path("CHANGELOG.md").read_text()
           first = re.search(r"^## \[([^\]]+)\].*?\n(.*?)(?=^## |\Z)", changelog, re.MULTILINE | re.DOTALL)
-          assert first is not None and os.environ["RELEASE_TAG"].startswith("v" + first.group(1)), "Missing release changelog"
+          assert first is not None and os.environ["RELEASE_TAG"].split("-build.")[0] == "v" + first.group(1), "Missing release changelog"
           notes = pathlib.Path(os.environ["RUNNER_TEMP"]) / "candidate/notes.md"
           notes.write_text(first.group(2).strip() + "\n")
           PY
