@@ -27,7 +27,11 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
     private var isShowingPreview = false
     private var lastDragPoint: CGPoint?
 
-    var isMonitoringActive: Bool { eventTap != nil }
+    var isMonitoringActive: Bool {
+        guard let eventTap, let runLoopSource else { return false }
+        return CFMachPortIsValid(eventTap) && CFRunLoopSourceIsValid(runLoopSource)
+            && CGEvent.tapIsEnabled(tap: eventTap)
+    }
 
     /// Used by application shutdown to avoid interrupting a window gesture.
     var hasActiveWindowInteraction: Bool { recognition.isDragging }
@@ -110,7 +114,9 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
     }
 
     public func startMonitoring() {
-        guard eventTap == nil else { return }
+        guard !isMonitoringActive else { return }
+        // A retained port can be invalid or disabled after a system interruption.
+        if eventTap != nil { stopMonitoring() }
         resetDragInteraction()
         monitoringGeneration &+= 1
         let context = EventTapContext(
@@ -197,7 +203,7 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
         didLogTapCreationFailure = false
         resetDragInteraction()
         if let tap = eventTap {
-            CGEvent.tapEnable(tap: tap, enable: false)
+            if CFMachPortIsValid(tap) { CGEvent.tapEnable(tap: tap, enable: false) }
             if let source = runLoopSource { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
             CFMachPortInvalidate(tap)
         }

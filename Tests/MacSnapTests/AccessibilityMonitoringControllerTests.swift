@@ -5,6 +5,44 @@ import Testing
 
 @MainActor
 struct AccessibilityMonitoringControllerTests {
+    @Test func postUpdateRecoveryWaitsForPermissionAndLiveCaptureWithoutDuplicatePrompts() {
+        let f = MonitoringFixture(granted: false)
+        f.monitor.failuresRemaining = 1
+        var states: [Bool] = []
+        let monitor = f.monitor
+        f.controller.onStatusChanged = { states.append(monitor.isMonitoringActive) }
+        f.controller.start(promptIfNeeded: false)
+        f.access.granted = true
+        f.controller.refresh()
+        #expect(!monitor.isMonitoringActive)
+        #expect(f.clock.scheduledDelays.last?.delay == 2)
+        f.clock.advance()
+        #expect(monitor.isMonitoringActive)
+        #expect(f.clock.scheduledDelays.last?.delay == 60)
+        f.controller.refresh()
+        #expect(states == [false, false, true])
+        #expect(!f.access.prompts.contains(true))
+    }
+
+    @Test func manualRestartReplacesEvenAnApparentlyLiveTapAndKeepsOneRetryLoop() {
+        let f = MonitoringFixture(granted: true)
+        f.controller.start()
+        f.monitor.failuresRemaining = 1
+        f.controller.restartCapture()
+        #expect(f.monitor.stops == 1)
+        #expect(!f.monitor.isActive)
+        #expect(f.clock.pendingCount == 1)
+        #expect(f.clock.scheduledDelays.last?.delay == 2)
+        f.clock.advance(deliverCancelled: true)
+        #expect(f.monitor.isActive)
+        #expect(f.clock.pendingCount == 1)
+        #expect(f.access.prompts == [true, false, false])
+        f.controller.stop()
+        f.controller.restartCapture()
+        #expect(!f.monitor.isActive)
+        #expect(f.clock.pendingCount == 0)
+    }
+
     @Test func permissionGrantedAfterLaunchStartsCaptureWithoutRestarting() {
         let f = MonitoringFixture(granted: false)
         f.controller.start()
@@ -176,7 +214,7 @@ private final class RecoveringMonitor: EventMonitoringStatusReporting {
 private final class MonitoringClock: ActionScheduling {
     private var pending: [MonitoringAction] = []
     private(set) var scheduledDelays: [(delay: TimeInterval, tolerance: TimeInterval?)] = []
-    var pendingCount: Int { pending.count }
+    var pendingCount: Int { pending.filter { !$0.cancelled }.count }
     func schedule(after delay: TimeInterval, _ action: @escaping @MainActor () -> Void) -> any ScheduledAction {
         schedule(after: delay, tolerance: nil, action)
     }

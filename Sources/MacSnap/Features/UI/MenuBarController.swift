@@ -10,8 +10,11 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     private let pairingManager: PairedResizeManager
     private let eventMonitor: GlobalEventMonitor
     private let appUpdater: any AppUpdating
+    weak var monitoring: AccessibilityMonitoringController?
+    private var restartCaptureItem: NSMenuItem?
     private let onUninstall: (() -> Void)?
     private var checkForUpdatesItem: NSMenuItem?
+    private var updateHistoryItem: NSMenuItem?
     private var automaticChecksItem: NSMenuItem?
     private var automaticInstallItem: NSMenuItem?
 
@@ -45,6 +48,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
 
     public func menuWillOpen(_ menu: NSMenu) {
         resetMenuHoverState()
+        monitoring?.refresh()
         refreshMenuState()
     }
 
@@ -126,12 +130,20 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
             width: Self.menuWidth,
             isMasterEnabled: isMaster,
             isAccessibilityGranted: isGranted,
+            isMonitoringActive: eventMonitor.isMonitoringActive,
             onMasterToggle: { [weak self] isEnabled in
                 self?.setMasterEnabled(isEnabled)
             },
             onOpenAccessibility: { [weak self] in
                 self?.statusItem?.menu?.cancelTracking()
-                self?.openAccessibilityPreferences()
+                guard let self else { return }
+                if self.accessibilityService.isAccessibilityGranted(promptIfNeeded: false)
+                    && !self.eventMonitor.isMonitoringActive && self.eventMonitor.isMasterEnabled {
+                    self.monitoring?.refresh()
+                    self.refreshMonitoringState()
+                } else {
+                    self.openAccessibilityPreferences()
+                }
             }
         )
         headerItem.view = header
@@ -207,11 +219,18 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         controllersItem.view = controllers
         self.controllersView = controllers
         menu.addItem(controllersItem)
+        let restart = NSMenuItem(title: "Restart Drag Monitoring", action: #selector(restartCapture), keyEquivalent: "")
+        restart.image = NSImage(systemSymbolName: "arrow.clockwise", accessibilityDescription: nil)
+        restart.target = self
+        restart.isEnabled = isMaster && isGranted
+        restartCaptureItem = restart
+        menu.addItem(restart)
 
         menu.addItem(NSMenuItem.separator())
 
         addUpdateMenu(to: menu)
         let uninstall = NSMenuItem(title: "Uninstall MacSnap…", action: #selector(uninstallMacSnap), keyEquivalent: "")
+        uninstall.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)
         uninstall.target = self
         uninstall.isEnabled = onUninstall != nil
         menu.addItem(uninstall)
@@ -219,8 +238,14 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
 
         // 6. System & Footer (Launch at Login NSSwitch + Version + Quit)
         let footerItem = NSMenuItem()
-        let versionText = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
-            .map { "MacSnap v\($0)" } ?? "MacSnap Development"
+        let info = Bundle.main.infoDictionary
+        let versionText: String
+        if let version = info?["CFBundleShortVersionString"] as? String,
+           let build = info?["CFBundleVersion"] as? String {
+            versionText = "MacSnap v\(version) (\(build))"
+        } else {
+            versionText = "MacSnap Development"
+        }
         let footer = MenuFooterSectionView(
             width: Self.menuWidth,
             isLaunchAtLogin: isLaunchAtLogin,
@@ -242,12 +267,41 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         statusItem?.button?.alphaValue = isMaster ? 1.0 : 0.45
     }
 
+    @objc private func restartCapture() {
+        guard eventMonitor.isMasterEnabled, let monitoring else { return }
+        statusItem?.menu?.cancelTracking()
+        monitoring.restartCapture()
+        refreshMonitoringState()
+    }
+
+    func refreshMonitoringState() {
+        let granted = accessibilityService.isAccessibilityGranted(promptIfNeeded: false)
+        restartCaptureItem?.isEnabled = eventMonitor.isMasterEnabled && granted && monitoring != nil
+        headerView?.updateState(
+            isMasterEnabled: eventMonitor.isMasterEnabled,
+            isAccessibilityGranted: granted,
+            isMonitoringActive: eventMonitor.isMonitoringActive
+        )
+        refreshStatusButton()
+    }
+
+    private func refreshStatusButton() {
+        guard let button = statusItem?.button else { return }
+        let version = appUpdater.presentation.pendingVersion
+        let needsAttention = eventMonitor.isMasterEnabled && !eventMonitor.isMonitoringActive
+        var messages = ["MacSnap"]
+        if needsAttention { messages.append("Drag monitoring unavailable") }
+        if let version { messages.append("Update to " + version) }
+        button.title = needsAttention ? " !" : (version == nil ? "" : " ↓")
+        button.imagePosition = button.title.isEmpty ? .imageOnly : .imageLeading
+        button.toolTip = messages.joined(separator: " · ")
+        button.setAccessibilityLabel(button.toolTip)
+    }
+
     private func refreshMenuState() {
         refreshUpdateState()
-        let isGranted = accessibilityService.isAccessibilityGranted(promptIfNeeded: false)
+        refreshMonitoringState()
         let isMaster = eventMonitor.isMasterEnabled
-
-        headerView?.updateState(isMasterEnabled: isMaster, isAccessibilityGranted: isGranted)
         quickSnapView?.setEnabledState(isMaster)
         controllersView?.updateState(
             isMasterEnabled: isMaster,
@@ -264,11 +318,17 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
 
     private func addUpdateMenu(to menu: NSMenu) {
         let check = NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: "")
+        check.image = NSImage(systemSymbolName: "arrow.down.circle", accessibilityDescription: nil)
         check.target = self
         menu.addItem(check)
         checkForUpdatesItem = check
         let preferences = NSMenu(title: "Updates")
         preferences.autoenablesItems = false
+        let history = NSMenuItem()
+        history.isEnabled = false
+        preferences.addItem(history)
+        updateHistoryItem = history
+        preferences.addItem(.separator())
         let checks = NSMenuItem(title: "Automatically Check for Updates", action: #selector(toggleAutomaticChecks), keyEquivalent: "")
         checks.target = self
         preferences.addItem(checks)
@@ -278,8 +338,26 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         preferences.addItem(install)
         automaticInstallItem = install
         let parent = NSMenuItem(title: "Updates", action: nil, keyEquivalent: "")
+        parent.image = NSImage(systemSymbolName: "slider.horizontal.3", accessibilityDescription: nil)
         parent.submenu = preferences
         menu.addItem(parent)
+
+        if !appUpdater.presentation.isAvailable {
+            let releases = NSMenuItem(title: "View Releases…", action: #selector(viewReleases), keyEquivalent: "")
+            releases.target = self
+            releases.image = NSImage(systemSymbolName: "arrow.up.right.square", accessibilityDescription: nil)
+            menu.addItem(releases)
+        }
+    }
+
+    @objc private func viewReleases() {
+        guard let url = URL(string: "https://github.com/viniciuslidington/MacSnap/releases") else { return }
+        NSWorkspace.shared.open(url)
+    }
+
+    private var canInstallAutomatically: Bool {
+        let state = appUpdater.presentation
+        return state.isAvailable && state.allowsAutomaticInstall && appUpdater.automaticallyChecksForUpdates
     }
 
     private func refreshUpdateState() {
@@ -287,10 +365,19 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         checkForUpdatesItem?.title = state.pendingVersion.map { "Update to \($0)…" } ?? "Check for Updates…"
         checkForUpdatesItem?.isEnabled = state.canCheck
         checkForUpdatesItem?.toolTip = state.isAvailable ? nil : "Updates are unavailable for this build."
+        if !state.isAvailable {
+            updateHistoryItem?.title = "In-app updates unavailable in this build"
+        } else if let date = state.lastCheck {
+            updateHistoryItem?.title = "Last checked: \(date.formatted(date: .abbreviated, time: .shortened))"
+        } else {
+            updateHistoryItem?.title = "No checks yet"
+        }
+        refreshStatusButton()
         automaticChecksItem?.isEnabled = state.isAvailable
         automaticChecksItem?.state = appUpdater.automaticallyChecksForUpdates ? .on : .off
-        automaticInstallItem?.isEnabled = state.isAvailable
-        automaticInstallItem?.state = appUpdater.automaticallyInstallsUpdates ? .on : .off
+        automaticInstallItem?.isEnabled = canInstallAutomatically
+        automaticInstallItem?.state = canInstallAutomatically && appUpdater.automaticallyInstallsUpdates ? .on : .off
+        automaticInstallItem?.toolTip = appUpdater.automaticallyChecksForUpdates ? nil : "Enable automatic checks first."
     }
 
     @objc private func checkForUpdates() {
@@ -311,7 +398,7 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleAutomaticInstall() {
-        guard appUpdater.presentation.isAvailable else { return }
+        guard canInstallAutomatically else { return }
         appUpdater.automaticallyInstallsUpdates.toggle()
     }
 
@@ -427,17 +514,54 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
         return image
     }
 
-    @objc private func openAccessibilityPreferences() {
+    func offerAccessRecoveryIfNeeded() {
+        guard eventMonitor.isMasterEnabled,
+              !accessibilityService.isAccessibilityGranted(promptIfNeeded: false) else { return }
+        openAccessibilityPreferences()
+    }
+
+    private func openAccessibilityPreferences() {
         if !accessibilityService.isAccessibilityGranted(promptIfNeeded: false) {
             let alert = NSAlert()
-            alert.messageText = "Allow MacSnap to manage windows"
-            alert.informativeText = "After an update, macOS may keep authorization for an older version, even with MacSnap enabled in Accessibility settings. Remove the old MacSnap entry, then add this installed app again. You do not need to reinstall MacSnap.\n\nMacSnap will resume monitoring automatically once access is granted."
-            alert.addButton(withTitle: "Open Settings")
+            alert.messageText = "Restore window dragging in MacSnap"
+            alert.informativeText = """
+            macOS hasn’t granted this copy of MacSnap Accessibility access. After an update, an older copy may still appear enabled.
+
+            1. In Accessibility, remove the old MacSnap entry if present.
+            2. Drag the MacSnap app selected in Finder into the list and enable it.
+
+            MacSnap will retry automatically. If access is already enabled but the status still says Needs Access, restart MacSnap to reload the macOS authorization.
+            """
+            alert.addButton(withTitle: "Open Settings and Finder")
+            alert.addButton(withTitle: "Restart MacSnap")
+                .isEnabled = appUpdater.presentation.isUninstallSafe
             alert.addButton(withTitle: "Later")
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
+                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+            case .alertSecondButtonReturn:
+                restartMacSnap()
+                return
+            default:
+                return
+            }
         }
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
+        }
+    }
+
+    private func restartMacSnap() {
+        // Sparkle may already own application replacement. Let that session finish.
+        guard appUpdater.presentation.isUninstallSafe else { return }
+        do {
+            try AppRelauncher.schedule(bundleURL: Bundle.main.bundleURL, processID: ProcessInfo.processInfo.processIdentifier)
+            NSApp.terminate(nil)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "Could not restart MacSnap"
+            alert.informativeText = "Quit MacSnap and open the same app from Finder."
+            alert.runModal()
         }
     }
 
@@ -525,13 +649,11 @@ public final class MenuBarController: NSObject, NSMenuDelegate {
     }
 }
 
-// MARK: - 1. Header View (App Badge + Status Pill + Accessibility Dot + Master NSSwitch)
+// MARK: - Status and permissions
 
 @MainActor
 private final class MenuHeaderView: NSView {
-    private let statusPillLabel = NSTextField(labelWithString: "Active")
-    private let statusPillContainer = NSView()
-    private let accessibilityDot = NSView()
+    private let statusLabel = NSTextField(labelWithString: "")
     private let accessibilityButton = NSButton()
     private let masterSwitch = NSSwitch()
     private let onMasterToggle: (Bool) -> Void
@@ -541,6 +663,7 @@ private final class MenuHeaderView: NSView {
         width: CGFloat,
         isMasterEnabled: Bool,
         isAccessibilityGranted: Bool,
+        isMonitoringActive: Bool,
         onMasterToggle: @escaping (Bool) -> Void,
         onOpenAccessibility: @escaping () -> Void
     ) {
@@ -548,7 +671,8 @@ private final class MenuHeaderView: NSView {
         self.onOpenAccessibility = onOpenAccessibility
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 52))
         setupUI()
-        updateState(isMasterEnabled: isMasterEnabled, isAccessibilityGranted: isAccessibilityGranted)
+        updateState(isMasterEnabled: isMasterEnabled, isAccessibilityGranted: isAccessibilityGranted,
+                    isMonitoringActive: isMonitoringActive)
     }
 
     required init?(coder: NSCoder) {
@@ -565,59 +689,55 @@ private final class MenuHeaderView: NSView {
         titleLabel.frame = NSRect(x: 54, y: 25, width: 65, height: 18)
         addSubview(titleLabel)
 
-        statusPillContainer.wantsLayer = true
-        statusPillContainer.layer?.cornerRadius = 4.5
-        statusPillContainer.frame = NSRect(x: 121, y: 26, width: 48, height: 16)
-
-        statusPillLabel.font = NSFont.systemFont(ofSize: 10.5, weight: .medium)
-        statusPillLabel.alignment = .center
-        statusPillLabel.frame = NSRect(x: 0, y: 1, width: 48, height: 14)
-        statusPillContainer.addSubview(statusPillLabel)
-        addSubview(statusPillContainer)
-
-        accessibilityDot.wantsLayer = true
-        accessibilityDot.layer?.cornerRadius = 3.5
-        accessibilityDot.frame = NSRect(x: 55, y: 11, width: 7, height: 7)
-        addSubview(accessibilityDot)
+        statusLabel.font = .systemFont(ofSize: 12, weight: .medium)
+        statusLabel.textColor = .secondaryLabelColor
+        statusLabel.frame = NSRect(x: 121, y: 25, width: 120, height: 17)
+        addSubview(statusLabel)
 
         accessibilityButton.isBordered = false
+        accessibilityButton.imagePosition = .imageLeading
+        accessibilityButton.symbolConfiguration = .init(pointSize: 11, weight: .medium)
+        accessibilityButton.toolTip = "Open Accessibility Settings"
         accessibilityButton.font = NSFont.systemFont(ofSize: 11.5, weight: .regular)
         accessibilityButton.contentTintColor = .secondaryLabelColor
         accessibilityButton.alignment = .left
         accessibilityButton.target = self
         accessibilityButton.action = #selector(accessibilityClicked)
-        accessibilityButton.frame = NSRect(x: 66, y: 6, width: 175, height: 16)
+        accessibilityButton.frame = NSRect(x: 54, y: 5, width: bounds.width - 116, height: 19)
         addSubview(accessibilityButton)
 
+        masterSwitch.setAccessibilityLabel("Enable MacSnap")
         masterSwitch.controlSize = .small
         masterSwitch.target = self
         masterSwitch.action = #selector(masterSwitchChanged)
-        masterSwitch.frame = NSRect(x: bounds.width - 52, y: 15, width: 38, height: 22)
+        masterSwitch.frame = NSRect(x: bounds.width - 58, y: 15, width: 38, height: 22)
         addSubview(masterSwitch)
     }
 
-    func updateState(isMasterEnabled: Bool, isAccessibilityGranted: Bool) {
+    func updateState(isMasterEnabled: Bool, isAccessibilityGranted: Bool, isMonitoringActive: Bool) {
         masterSwitch.state = isMasterEnabled ? .on : .off
-
-        if isMasterEnabled {
-            statusPillLabel.stringValue = "Active"
-            statusPillLabel.textColor = .labelColor
-            statusPillContainer.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
+        let retry = isMasterEnabled && isAccessibilityGranted && !isMonitoringActive
+        if !isMasterEnabled {
+            statusLabel.stringValue = "Paused"
+        } else if !isAccessibilityGranted {
+            statusLabel.stringValue = "Needs Access"
         } else {
-            statusPillLabel.stringValue = "Paused"
-            statusPillLabel.textColor = NSColor.secondaryLabelColor
-            statusPillContainer.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.04).cgColor
+            statusLabel.stringValue = retry ? "Reconnecting" : "Active"
         }
-
-        if isAccessibilityGranted {
-            accessibilityDot.layer?.backgroundColor = NSColor.secondaryLabelColor.cgColor
+        let symbol: String
+        if retry {
+            accessibilityButton.title = "Retry Drag Monitoring"
+            symbol = "arrow.clockwise"
+        } else if isAccessibilityGranted {
             accessibilityButton.title = "Accessibility Granted"
-            accessibilityButton.contentTintColor = .secondaryLabelColor
+            symbol = "checkmark.circle"
         } else {
-            accessibilityDot.layer?.backgroundColor = NSColor.labelColor.cgColor
-            accessibilityButton.title = "Permission Required"
-            accessibilityButton.contentTintColor = .labelColor
+            accessibilityButton.title = "Open Accessibility Settings"
+            symbol = "exclamationmark.triangle"
         }
+        accessibilityButton.toolTip = retry ? "Retry Drag Monitoring" : "Open Accessibility Settings"
+        accessibilityButton.contentTintColor = isAccessibilityGranted && !retry ? .secondaryLabelColor : .labelColor
+        accessibilityButton.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     }
 
     @objc private func masterSwitchChanged() {
@@ -649,19 +769,19 @@ private final class AppBadgeIconView: NSView {
     }
 }
 
-// MARK: - 2. Quick Snap Visual Bento Grid (Clean: Icon + Title Only)
+// MARK: - Quick Snap
 
 @MainActor
 private final class QuickSnapSectionView: NSView {
-    private var tiles: [QuickSnapTileButton] = []
+    private var tiles: [MenuActionButton] = []
 
     init(width: CGFloat, onSelectZone: @escaping (SnapZone) -> Void) {
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 80))
 
-        let sectionLabel = NSTextField(labelWithString: "QUICK SNAP")
-        sectionLabel.font = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+        let sectionLabel = NSTextField(labelWithString: "Quick Snap")
+        sectionLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .semibold)
         sectionLabel.textColor = .secondaryLabelColor
-        sectionLabel.frame = NSRect(x: 14, y: 58, width: 120, height: 14)
+        sectionLabel.frame = NSRect(x: 14, y: 58, width: 120, height: 16)
         addSubview(sectionLabel)
 
         let items: [(String, SnapZone)] = [
@@ -679,10 +799,11 @@ private final class QuickSnapSectionView: NSView {
 
         for (index, item) in items.enumerated() {
             let x = sidePadding + CGFloat(index) * (tileWidth + spacing)
-            let tile = QuickSnapTileButton(
+            let tile = MenuActionButton(
                 frame: NSRect(x: x, y: 6, width: tileWidth, height: tileHeight),
                 title: item.0,
-                zone: item.1,
+                image: Self.thumbnail(for: item.1),
+                imagePosition: .imageAbove,
                 onClick: { onSelectZone(item.1) }
             )
             addSubview(tile)
@@ -694,134 +815,41 @@ private final class QuickSnapSectionView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
+    // Keep all four diagrams at the same scale, including the center third.
+    private static func thumbnail(for zone: SnapZone) -> NSImage {
+        let image = NSImage(size: NSSize(width: 26, height: 20), flipped: false) { bounds in
+            let screen = bounds.insetBy(dx: 1, dy: 2)
+            let outline = NSBezierPath(roundedRect: screen, xRadius: 3, yRadius: 3)
+            outline.lineWidth = 1.4
+            NSColor.black.withAlphaComponent(0.65).setStroke()
+            outline.stroke()
+
+            var pane = screen.insetBy(dx: 2, dy: 2)
+            switch zone {
+            case .leftHalf:
+                pane.size.width /= 2
+            case .rightHalf:
+                pane.origin.x = pane.midX
+                pane.size.width /= 2
+            case .centerThird:
+                pane = pane.insetBy(dx: pane.width / 3, dy: 0)
+            default:
+                break
+            }
+            NSColor.black.setFill()
+            NSBezierPath(roundedRect: pane, xRadius: 1.5, yRadius: 1.5).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
     func setEnabledState(_ enabled: Bool) {
-        alphaValue = enabled ? 1.0 : 0.4
         tiles.forEach { $0.isEnabled = enabled }
     }
 
     func resetHoverState() {
         tiles.forEach { $0.resetHoverState() }
-    }
-}
-
-@MainActor
-private final class QuickSnapTileButton: NSView {
-    private let title: String
-    private let zone: SnapZone
-    private let onClick: () -> Void
-    private var isHovered = false
-    var isEnabled = true {
-        didSet {
-            setAccessibilityEnabled(isEnabled)
-            if !isEnabled { resetHoverState() }
-        }
-    }
-
-    init(frame: NSRect, title: String, zone: SnapZone, onClick: @escaping () -> Void) {
-        self.title = title
-        self.zone = zone
-        self.onClick = onClick
-        super.init(frame: frame)
-        wantsLayer = true
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
-        setAccessibilityLabel(title)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach { removeTrackingArea($0) }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
-    }
-
-    override func mouseEntered(with event: NSEvent) {
-        guard isEnabled else { return }
-        isHovered = true
-        needsDisplay = true
-    }
-
-    override func mouseExited(with event: NSEvent) {
-        resetHoverState()
-    }
-
-    func resetHoverState() {
-        guard isHovered else { return }
-        isHovered = false
-        needsDisplay = true
-    }
-
-    override func mouseDown(with event: NSEvent) {
-        _ = accessibilityPerformPress()
-    }
-
-    override func accessibilityPerformPress() -> Bool {
-        guard isEnabled else { return false }
-        // Closing menu tracking need not send mouseExited to this view.
-        resetHoverState()
-        onClick()
-        return true
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let bgPath = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 9.0, yRadius: 9.0)
-        let highlighted = isHovered && isEnabled
-        NSColor.labelColor.withAlphaComponent(highlighted ? 0.12 : 0.06).setFill()
-        bgPath.fill()
-        NSColor.labelColor.withAlphaComponent(highlighted ? 0.18 : 0.10).setStroke()
-        bgPath.lineWidth = 1.0
-        bgPath.stroke()
-
-        let fgColor = NSColor.labelColor
-
-        // Draw proportional screen & active zone icon at top center
-        let iconWidth: CGFloat = 22.0
-        let iconHeight: CGFloat = 15.0
-        let iconRect = NSRect(
-            x: (bounds.width - iconWidth) / 2.0,
-            y: bounds.height - iconHeight - 7.0,
-            width: iconWidth,
-            height: iconHeight
-        )
-        let screenOutline = NSBezierPath(roundedRect: iconRect, xRadius: 2.5, yRadius: 2.5)
-        fgColor.withAlphaComponent(0.45).setStroke()
-        screenOutline.lineWidth = 1.25
-        screenOutline.stroke()
-
-        let innerRect: NSRect
-        switch zone {
-        case .leftHalf:
-            innerRect = NSRect(x: iconRect.minX + 2.0, y: iconRect.minY + 2.0, width: 8.0, height: iconRect.height - 4.0)
-        case .rightHalf:
-            innerRect = NSRect(x: iconRect.maxX - 10.0, y: iconRect.minY + 2.0, width: 8.0, height: iconRect.height - 4.0)
-        case .maximize:
-            innerRect = iconRect.insetBy(dx: 2.0, dy: 2.0)
-        default:
-            innerRect = NSRect(x: iconRect.midX - 5.0, y: iconRect.minY + 2.5, width: 10.0, height: iconRect.height - 5.0)
-        }
-        let zonePath = NSBezierPath(roundedRect: innerRect, xRadius: 1.3, yRadius: 1.3)
-        fgColor.setFill()
-        zonePath.fill()
-
-        // Draw clean label below icon (no shortcut symbols)
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 11.5, weight: .medium),
-            .foregroundColor: fgColor,
-            .paragraphStyle: paragraph
-        ]
-        let textRect = NSRect(x: 2, y: 5, width: bounds.width - 4, height: 15)
-        (title as NSString).draw(in: textRect, withAttributes: attrs)
     }
 }
 
@@ -833,8 +861,8 @@ private final class ControllersSectionView: NSView {
     private let edgeSnapSwitch = NSSwitch()
     private let dividerSwitch = NSSwitch()
     private let optionSwitch = NSSwitch()
-    private var reconnectButton: ActionPillButton?
-    private var clearButton: ActionPillButton?
+    private var reconnectButton: MenuActionButton?
+    private var clearButton: MenuActionButton?
 
     private let onToggleTopBar: (Bool) -> Void
     private let onToggleEdgeSnap: (Bool) -> Void
@@ -861,14 +889,14 @@ private final class ControllersSectionView: NSView {
         self.onToggleOption = onToggleOption
         super.init(frame: NSRect(x: 0, y: 0, width: width, height: 205))
 
-        let sectionLabel = NSTextField(labelWithString: "CONTROLLERS")
-        sectionLabel.font = NSFont.systemFont(ofSize: 10.5, weight: .semibold)
+        let sectionLabel = NSTextField(labelWithString: "Snap Controls")
+        sectionLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .semibold)
         sectionLabel.textColor = .secondaryLabelColor
-        sectionLabel.frame = NSRect(x: 14, y: 183, width: 120, height: 14)
+        sectionLabel.frame = NSRect(x: 14, y: 183, width: 120, height: 16)
         addSubview(sectionLabel)
 
         let cardRect = NSRect(x: 12, y: 40, width: width - 24, height: 137)
-        let cardView = RoundedCardContainerView(frame: cardRect)
+        let cardView = NSView(frame: cardRect)
         addSubview(cardView)
 
         // Row 1: Top Snap Bar
@@ -876,7 +904,7 @@ private final class ControllersSectionView: NSView {
             width: cardRect.width,
             y: 101,
             title: "Top Snap Bar",
-            iconKind: .topBar,
+            symbol: "rectangle.topthird.inset.filled",
             toggle: topBarSwitch,
             action: #selector(topBarSwitchChanged)
         )
@@ -887,7 +915,7 @@ private final class ControllersSectionView: NSView {
             width: cardRect.width,
             y: 68,
             title: "Edge & Corner Snap",
-            iconKind: .edgeSnap,
+            symbol: "viewfinder",
             toggle: edgeSnapSwitch,
             action: #selector(edgeSnapSwitchChanged)
         )
@@ -898,7 +926,7 @@ private final class ControllersSectionView: NSView {
             width: cardRect.width,
             y: 35,
             title: "Paired Window Divider",
-            iconKind: .divider,
+            symbol: "arrow.left.and.right",
             toggle: dividerSwitch,
             action: #selector(dividerSwitchChanged)
         )
@@ -906,30 +934,33 @@ private final class ControllersSectionView: NSView {
 
         let optionRow = makeControllerRow(
             width: cardRect.width, y: 2,
-            title: "Hold ⌥ to Snap Earlier", iconKind: .option,
+            title: "Hold ⌥ to Snap Earlier", symbol: "option",
             toggle: optionSwitch, action: #selector(optionSwitchChanged)
         )
         optionSwitch.toolTip = "Hold Option while dragging to preview edge and corner snaps sooner. Normal dragging still works without Option."
         cardView.addSubview(optionRow)
 
         // Bottom Action Buttons: Reconnect Pair & Clear
-        let clearW: CGFloat = 68.0
+        let clearW: CGFloat = 98.0
         let spacing: CGFloat = 6.0
         let reconnectW = (width - 24.0) - clearW - spacing
 
-        let reconnectBtn = ActionPillButton(
+        let reconnectBtn = MenuActionButton(
             frame: NSRect(x: 12, y: 6, width: reconnectW, height: 28),
             title: "Reconnect Pair",
+            image: NSImage(systemSymbolName: "link", accessibilityDescription: nil),
             onClick: onReconnectPair
         )
         addSubview(reconnectBtn)
         self.reconnectButton = reconnectBtn
 
-        let clearBtn = ActionPillButton(
+        let clearBtn = MenuActionButton(
             frame: NSRect(x: 12 + reconnectW + spacing, y: 6, width: clearW, height: 28),
             title: "Clear",
+            image: NSImage(systemSymbolName: "xmark.circle", accessibilityDescription: nil),
             onClick: onClearPair
         )
+        clearBtn.toolTip = "Clear Window Pair"
         addSubview(clearBtn)
         self.clearButton = clearBtn
 
@@ -950,22 +981,22 @@ private final class ControllersSectionView: NSView {
         width: CGFloat,
         y: CGFloat,
         title: String,
-        iconKind: ControllerIconView.IconKind,
+        symbol: String,
         toggle: NSSwitch,
         action: Selector
     ) -> NSView {
         let row = NSView(frame: NSRect(x: 0, y: y, width: width, height: 32))
 
-        let iconView = ControllerIconView(
-            frame: NSRect(x: 8, y: 4, width: 24, height: 24),
-            kind: iconKind
-        )
+        let iconView = NSImageView(frame: NSRect(x: 2, y: 4, width: 24, height: 24))
+        iconView.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        iconView.symbolConfiguration = .init(pointSize: 14, weight: .medium)
+        iconView.contentTintColor = .secondaryLabelColor
         row.addSubview(iconView)
 
         let label = NSTextField(labelWithString: title)
         label.font = NSFont.systemFont(ofSize: 12.5, weight: .medium)
         label.textColor = .labelColor
-        label.frame = NSRect(x: 40, y: 7, width: width - 92, height: 18)
+        label.frame = NSRect(x: 32, y: 7, width: width - 84, height: 18)
         row.addSubview(label)
 
         toggle.setAccessibilityLabel(title)
@@ -1023,139 +1054,41 @@ private final class ControllersSectionView: NSView {
     }
 }
 
-private final class RoundedCardContainerView: NSView {
-    override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 10.0, yRadius: 10.0)
-        NSColor.labelColor.withAlphaComponent(0.05).setFill()
-        path.fill()
-        NSColor.labelColor.withAlphaComponent(0.09).setStroke()
-        path.lineWidth = 1.0
-        path.stroke()
-    }
-}
-
-private final class ControllerIconView: NSView {
-    enum IconKind {
-        case topBar
-        case edgeSnap
-        case divider
-        case option
-    }
-
-    private let kind: IconKind
-    init(frame: NSRect, kind: IconKind) {
-        self.kind = kind
-        super.init(frame: frame)
-    }
-
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func draw(_ dirtyRect: NSRect) {
-        let bg = NSBezierPath(roundedRect: bounds, xRadius: 6.0, yRadius: 6.0)
-        NSColor.labelColor.withAlphaComponent(0.06).setFill()
-        bg.fill()
-
-        NSColor.secondaryLabelColor.setStroke()
-        NSColor.secondaryLabelColor.setFill()
-
-        switch kind {
-        case .option:
-            ("⌥" as NSString).draw(in: NSRect(x: 4, y: 3, width: 18, height: 20), withAttributes: [
-                .font: NSFont.systemFont(ofSize: 17, weight: .medium),
-                .foregroundColor: NSColor.secondaryLabelColor
-            ])
-        case .topBar:
-            let outer = NSBezierPath(roundedRect: NSRect(x: 4.5, y: 5.0, width: 15.0, height: 14.0), xRadius: 2.0, yRadius: 2.0)
-            outer.lineWidth = 1.35
-            outer.stroke()
-            let pill = NSBezierPath(roundedRect: NSRect(x: 7.5, y: 15.2, width: 9.0, height: 3.2), xRadius: 1.0, yRadius: 1.0)
-            pill.fill()
-
-        case .edgeSnap:
-            let path = NSBezierPath()
-            // Top-left corner bracket
-            path.move(to: NSPoint(x: 5, y: 15))
-            path.line(to: NSPoint(x: 5, y: 19))
-            path.line(to: NSPoint(x: 9, y: 19))
-            // Top-right corner bracket
-            path.move(to: NSPoint(x: 15, y: 19))
-            path.line(to: NSPoint(x: 19, y: 19))
-            path.line(to: NSPoint(x: 19, y: 15))
-            // Bottom-right corner bracket
-            path.move(to: NSPoint(x: 19, y: 9))
-            path.line(to: NSPoint(x: 19, y: 5))
-            path.line(to: NSPoint(x: 15, y: 5))
-            // Bottom-left corner bracket
-            path.move(to: NSPoint(x: 9, y: 5))
-            path.line(to: NSPoint(x: 5, y: 5))
-            path.line(to: NSPoint(x: 5, y: 9))
-            path.lineWidth = 1.5
-            path.lineCapStyle = .round
-            path.stroke()
-
-        case .divider:
-            let centerLine = NSBezierPath()
-            centerLine.move(to: NSPoint(x: 12, y: 4.5))
-            centerLine.line(to: NSPoint(x: 12, y: 19.5))
-            centerLine.lineWidth = 1.6
-            centerLine.lineCapStyle = .round
-            centerLine.stroke()
-
-            let arrows = NSBezierPath()
-            arrows.move(to: NSPoint(x: 8.5, y: 9.5))
-            arrows.line(to: NSPoint(x: 6.0, y: 12.0))
-            arrows.line(to: NSPoint(x: 8.5, y: 14.5))
-
-            arrows.move(to: NSPoint(x: 15.5, y: 9.5))
-            arrows.line(to: NSPoint(x: 18.0, y: 12.0))
-            arrows.line(to: NSPoint(x: 15.5, y: 14.5))
-            arrows.lineWidth = 1.35
-            arrows.lineCapStyle = .round
-            arrows.lineJoinStyle = .round
-            arrows.stroke()
-        }
-    }
-}
-
+/// NSMenu can stop tracking immediately after a press, without sending mouseExited.
+/// Keep that state explicit, and let AppKit lay out the image and title.
 @MainActor
-private final class ActionPillButton: NSView {
-    private let title: String
+private final class MenuActionButton: NSButton {
     private let onClick: () -> Void
     private var isHovered = false
-    var isEnabled = true {
+    override var isEnabled: Bool {
         didSet {
-            alphaValue = isEnabled ? 1.0 : 0.45
-            setAccessibilityEnabled(isEnabled)
             if !isEnabled { resetHoverState() }
             needsDisplay = true
         }
     }
 
-    init(frame: NSRect, title: String, onClick: @escaping () -> Void) {
-        self.title = title
+    init(frame: NSRect, title: String, image: NSImage?, imagePosition: NSControl.ImagePosition = .imageLeading,
+         onClick: @escaping () -> Void) {
         self.onClick = onClick
         super.init(frame: frame)
-        setAccessibilityElement(true)
-        setAccessibilityRole(.button)
+        self.title = title
+        self.image = image
+        self.imagePosition = imagePosition
+        imageHugsTitle = true
+        isBordered = false
+        font = .systemFont(ofSize: 12, weight: .medium)
+        contentTintColor = .labelColor
+        target = self
+        action = #selector(activate)
         setAccessibilityLabel(title)
+        addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: self, userInfo: nil
+        ))
     }
 
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.forEach { removeTrackingArea($0) }
-        let area = NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: self,
-            userInfo: nil
-        )
-        addTrackingArea(area)
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -1175,35 +1108,31 @@ private final class ActionPillButton: NSView {
     }
 
     override func mouseDown(with event: NSEvent) {
-        _ = accessibilityPerformPress()
+        activate()
     }
 
     override func accessibilityPerformPress() -> Bool {
         guard isEnabled else { return false }
-        resetHoverState()
-        onClick()
+        activate()
         return true
     }
 
-    override func draw(_ dirtyRect: NSRect) {
-        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: 7.5, yRadius: 7.5)
-        let highlighted = isHovered && isEnabled
-        NSColor.labelColor.withAlphaComponent(highlighted ? 0.13 : 0.07).setFill()
-        path.fill()
-        NSColor.labelColor.withAlphaComponent(highlighted ? 0.18 : 0.10).setStroke()
-        path.lineWidth = 1.0
-        path.stroke()
+    @objc private func activate() {
+        guard isEnabled else { return }
+        resetHoverState()
+        onClick()
+    }
 
-        let textColor = NSColor.labelColor
-        let paragraph = NSMutableParagraphStyle()
-        paragraph.alignment = .center
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.systemFont(ofSize: 12.0, weight: .medium),
-            .foregroundColor: textColor,
-            .paragraphStyle: paragraph
-        ]
-        let textRect = NSRect(x: 4, y: 6, width: bounds.width - 8, height: 16)
-        (title as NSString).draw(in: textRect, withAttributes: attrs)
+    override func draw(_ dirtyRect: NSRect) {
+        let radius: CGFloat = imagePosition == .imageAbove ? 12 : bounds.height / 2
+        let path = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.5, dy: 0.5), xRadius: radius, yRadius: radius)
+        NSColor.labelColor.withAlphaComponent(isHovered ? 0.17 : 0.07).setFill()
+        path.fill()
+        if NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast {
+            NSColor.secondaryLabelColor.setStroke()
+            path.stroke()
+        }
+        super.draw(dirtyRect)
     }
 }
 
@@ -1232,17 +1161,18 @@ private final class MenuFooterSectionView: NSView {
         loginLabel.frame = NSRect(x: 16, y: 34, width: 160, height: 18)
         addSubview(loginLabel)
 
+        loginSwitch.setAccessibilityLabel("Launch at Login")
         loginSwitch.controlSize = .small
         loginSwitch.state = isLaunchAtLogin ? .on : .off
         loginSwitch.target = self
         loginSwitch.action = #selector(loginSwitchChanged)
-        loginSwitch.frame = NSRect(x: width - 52, y: 32, width: 38, height: 22)
+        loginSwitch.frame = NSRect(x: width - 58, y: 32, width: 38, height: 22)
         addSubview(loginSwitch)
 
         let versionLabel = NSTextField(labelWithString: versionText)
         versionLabel.font = NSFont.systemFont(ofSize: 11.5, weight: .regular)
         versionLabel.textColor = .secondaryLabelColor
-        versionLabel.frame = NSRect(x: 16, y: 6, width: 140, height: 16)
+        versionLabel.frame = NSRect(x: 16, y: 6, width: width - 88, height: 16)
         addSubview(versionLabel)
 
         let quitButton = NSButton(title: "Quit", target: self, action: #selector(quitClicked))

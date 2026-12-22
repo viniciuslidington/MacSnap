@@ -36,185 +36,65 @@ public final class SnapLayoutBarWindow: NSPanel {
         self.contentView = barView
     }
 
-    /// Displays the compact, subtle pill (Pill Mode) at the top of the screen.
     public func presentPill(on screen: NSScreen, animated: Bool = true) {
-        if presentationState == .pill && currentScreen == screen { return }
-
-        let screenChanged = (currentScreen != screen)
-        currentScreen = screen
-        presentationState = .pill
-        barView.presentationState = .pill
-        barView.isPortrait = screen.isPortrait
-
-        let visible = screen.visibleFrame
-        let pillW: CGFloat = 220.0
-        let pillH: CGFloat = 24.0
-        let x = visible.origin.x + (visible.width - pillW) / 2.0
-        let targetY = visible.origin.y + visible.height - pillH - 4.0
-        let targetFrame = CGRect(x: x, y: targetY, width: pillW, height: pillH)
-
-        if self.isVisible && screenChanged {
-            // Smooth transition between monitors: repositions at top of new monitor under cursor
-            if animated {
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = 0.16
-                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                    self.animator().setFrame(targetFrame, display: true)
-                }, completionHandler: { [weak self] in
-                    DispatchQueue.main.async { self?.invalidateShadow() }
-                })
-            } else {
-                self.setFrame(targetFrame, display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.invalidateShadow()
-            }
-        } else if !self.isVisible {
-            if animated {
-                let startY = visible.origin.y + visible.height + 10.0
-                self.setFrame(CGRect(x: x, y: startY, width: pillW, height: pillH), display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.alphaValue = 0.0
-                self.orderFrontRegardless()
-
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = 0.18
-                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                    self.animator().setFrame(targetFrame, display: true)
-                    self.animator().alphaValue = 1.0
-                }, completionHandler: { [weak self] in
-                    DispatchQueue.main.async { self?.invalidateShadow() }
-                })
-            } else {
-                self.setFrame(targetFrame, display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.alphaValue = 1.0
-                self.orderFrontRegardless()
-                self.invalidateShadow()
-            }
-        } else {
-            self.setFrame(targetFrame, display: true)
-            barView.layoutSubtreeIfNeeded()
-            self.alphaValue = 1.0
-            self.invalidateShadow()
-        }
+        show(.pill, on: screen, animated: animated)
     }
 
-    /// Smoothly expands from the pill into the full layout bar upon detecting hover.
     public func expand(animated: Bool = true) {
         guard presentationState == .pill, let screen = currentScreen else { return }
-        presentationState = .expanded
-        barView.presentationState = .expanded
-
-        let isPortrait = screen.isPortrait
-        let visible = screen.visibleFrame
-        let maxAllowedWidth = isPortrait ? 500.0 : 680.0
-        let barWidth: CGFloat = min(visible.width - 32, maxAllowedWidth)
-        let barHeight: CGFloat = 94.0
-
-        let x = visible.origin.x + (visible.width - barWidth) / 2.0
-        let targetY = visible.origin.y + visible.height - barHeight - 8.0
-        let targetFrame = CGRect(x: x, y: targetY, width: barWidth, height: barHeight)
-
-        if animated {
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.20
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                self.animator().setFrame(targetFrame, display: true)
-            }, completionHandler: { [weak self] in
-                DispatchQueue.main.async { self?.invalidateShadow() }
-            })
-        } else {
-            self.setFrame(targetFrame, display: true)
-            barView.layoutSubtreeIfNeeded()
-            self.invalidateShadow()
-        }
+        show(.expanded, on: screen, animated: animated)
     }
 
-    /// Smoothly collapses the layout bar back into compact pill mode.
     public func collapseToPill(animated: Bool = true) {
         guard presentationState == .expanded, let screen = currentScreen else { return }
-        presentationState = .pill
-        barView.presentationState = .pill
-        barView.resetHover()
-
-        let visible = screen.visibleFrame
-        let pillW: CGFloat = 220.0
-        let pillH: CGFloat = 24.0
-        let x = visible.origin.x + (visible.width - pillW) / 2.0
-        let targetY = visible.origin.y + visible.height - pillH - 4.0
-        let targetFrame = CGRect(x: x, y: targetY, width: pillW, height: pillH)
-
-        if animated {
-            NSAnimationContext.runAnimationGroup({ context in
-                context.duration = 0.18
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                self.animator().setFrame(targetFrame, display: true)
-            }, completionHandler: { [weak self] in
-                DispatchQueue.main.async { self?.invalidateShadow() }
-            })
-        } else {
-            self.setFrame(targetFrame, display: true)
-            barView.layoutSubtreeIfNeeded()
-            self.invalidateShadow()
-        }
+        show(.pill, on: screen, animated: animated)
     }
 
-    /// Directly displays in expanded mode (maintained for backwards compatibility and tests).
     public func present(on screen: NSScreen, animated: Bool = true) {
-        if presentationState == .expanded && currentScreen == screen { return }
+        show(.expanded, on: screen, animated: animated)
+    }
+
+    private func show(_ state: BarPresentationState, on screen: NSScreen, animated: Bool) {
+        guard presentationState != state || currentScreen != screen else { return }
         currentScreen = screen
-        presentationState = .expanded
-        barView.presentationState = .expanded
+        presentationState = state
+        barView.resetHover()
         barView.isPortrait = screen.isPortrait
+        barView.presentationState = state
 
-        let isPortrait = screen.isPortrait
         let visible = screen.visibleFrame
-        let maxAllowedWidth = isPortrait ? 500.0 : 680.0
-        let barWidth: CGFloat = min(visible.width - 32, maxAllowedWidth)
-        let barHeight: CGFloat = 94.0
+        let compact = state == .pill
+        let width: CGFloat = compact ? 220 : min(visible.width - 32, screen.isPortrait ? 500 : 680)
+        let height: CGFloat = compact ? 24 : 94
+        let target = CGRect(x: visible.midX - width / 2, y: visible.maxY - height - (compact ? 4 : 8),
+                            width: width, height: height)
 
-        let x = visible.origin.x + (visible.width - barWidth) / 2.0
-        let targetY = visible.origin.y + visible.height - barHeight - 8.0
-        let targetFrame = CGRect(x: x, y: targetY, width: barWidth, height: barHeight)
-
-        if !self.isVisible {
-            if animated {
-                let startY = visible.origin.y + visible.height + 20.0
-                self.setFrame(CGRect(x: x, y: startY, width: barWidth, height: barHeight), display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.alphaValue = 0.0
-                self.orderFrontRegardless()
-
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = 0.20
-                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                    self.animator().setFrame(targetFrame, display: true)
-                    self.animator().alphaValue = 1.0
-                }, completionHandler: { [weak self] in
-                    DispatchQueue.main.async { self?.invalidateShadow() }
-                })
-            } else {
-                self.setFrame(targetFrame, display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.alphaValue = 1.0
-                self.orderFrontRegardless()
-                self.invalidateShadow()
-            }
-        } else {
-            if animated {
-                NSAnimationContext.runAnimationGroup({ context in
-                    context.duration = 0.20
-                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                    self.animator().setFrame(targetFrame, display: true)
-                }, completionHandler: { [weak self] in
-                    DispatchQueue.main.async { self?.invalidateShadow() }
-                })
-            } else {
-                self.setFrame(targetFrame, display: true)
-                barView.layoutSubtreeIfNeeded()
-                self.invalidateShadow()
-            }
+        guard animated, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            setFrame(target, display: true)
+            barView.layoutSubtreeIfNeeded()
+            alphaValue = 1
+            if !isVisible { orderFrontRegardless() }
+            invalidateShadow()
+            return
         }
+
+        if !isVisible {
+            var start = target
+            start.origin.y = visible.maxY + (compact ? 10 : 20)
+            setFrame(start, display: true)
+            barView.layoutSubtreeIfNeeded()
+            alphaValue = 0
+            orderFrontRegardless()
+        }
+        NSAnimationContext.runAnimationGroup({ context in
+            context.duration = compact ? 0.18 : 0.20
+            context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            self.animator().setFrame(target, display: true)
+            // A new gesture may interrupt a dismissal while the panel is still visible.
+            self.animator().alphaValue = 1
+        }, completionHandler: { [weak self] in
+            DispatchQueue.main.async { self?.invalidateShadow() }
+        })
     }
 
     /// Dismisses the bar or pill with smooth animation.
@@ -224,7 +104,7 @@ public final class SnapLayoutBarWindow: NSPanel {
         currentScreen = nil
         barView.resetHover()
 
-        if animated {
+        if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             NSAnimationContext.runAnimationGroup({ context in
                 context.duration = 0.15
                 self.animator().alphaValue = 0.0
@@ -283,7 +163,7 @@ public final class SnapLayoutBarWindow: NSPanel {
     }
 }
 
-/// View providing translucent layout card drawing in Apple Glass UI style.
+/// Hosts the layout diagrams and handles selection in panel coordinates.
 final class SnapLayoutBarView: NSView {
     struct LayoutCard {
         let id: Int
@@ -300,9 +180,8 @@ final class SnapLayoutBarView: NSView {
     var presentationState: BarPresentationState = .hidden {
         didSet {
             guard presentationState != oldValue else { return }
-            let cr: CGFloat = (presentationState == .pill) ? 12.0 : 16.0
-            layer?.cornerRadius = cr
-            visualEffectView.layer?.cornerRadius = cr
+            FloatingControlMaterial.setCornerRadius(presentationState == .pill ? 12 : 20, on: material)
+            pillSymbols.isHidden = presentationState != .pill
             rebuildSlots()
             canvasView.needsDisplay = true
         }
@@ -311,12 +190,16 @@ final class SnapLayoutBarView: NSView {
     var isPortrait: Bool = false {
         didSet {
             guard isPortrait != oldValue else { return }
+            resetHover()
+            updatePillIcon()
             rebuildSlots()
             canvasView.needsDisplay = true
         }
     }
 
-    private let visualEffectView = NSVisualEffectView()
+    private let pillIcon = NSImageView()
+    private let pillSymbols = NSStackView()
+    private lazy var material = FloatingControlMaterial.makeView(content: canvasView, cornerRadius: 20)
     private let canvasView = SnapBarCanvasView()
     private var cards: [LayoutCard] = []
     private var slots: [LayoutSlot] = []
@@ -349,32 +232,38 @@ final class SnapLayoutBarView: NSView {
     }
 
     private func setupGlassBacking() {
-        wantsLayer = true
-        layer?.cornerRadius = 16
-        layer?.masksToBounds = true
-
-        visualEffectView.material = .popover
-        visualEffectView.blendingMode = .behindWindow
-        visualEffectView.state = .active
-        visualEffectView.wantsLayer = true
-        visualEffectView.layer?.cornerRadius = 16
-        visualEffectView.layer?.masksToBounds = true
-        visualEffectView.alphaValue = 0.85
-        addSubview(visualEffectView)
-
+        addSubview(material)
         canvasView.onDraw = { [weak self] rect in
             self?.drawCanvas(in: rect)
         }
-        addSubview(canvasView)
+
+        updatePillIcon()
+        pillIcon.symbolConfiguration = .init(pointSize: 14, weight: .medium)
+        pillIcon.contentTintColor = .labelColor
+        let chevron = NSImageView()
+        chevron.image = NSImage(systemSymbolName: "chevron.down", accessibilityDescription: nil)
+        chevron.symbolConfiguration = .init(pointSize: 9, weight: .bold)
+        chevron.contentTintColor = .secondaryLabelColor
+        pillSymbols.spacing = 5
+        pillSymbols.addArrangedSubview(pillIcon)
+        pillSymbols.addArrangedSubview(chevron)
+        pillSymbols.isHidden = true
+        pillSymbols.translatesAutoresizingMaskIntoConstraints = false
+        canvasView.addSubview(pillSymbols)
+        NSLayoutConstraint.activate([
+            pillSymbols.centerXAnchor.constraint(equalTo: canvasView.centerXAnchor),
+            pillSymbols.centerYAnchor.constraint(equalTo: canvasView.centerYAnchor)
+        ])
+    }
+
+    private func updatePillIcon() {
+        pillIcon.image = NSImage(systemSymbolName: isPortrait ? "rectangle.split.1x2" : "rectangle.split.2x1",
+                                 accessibilityDescription: "Window layouts")
     }
 
     override func layout() {
         super.layout()
-        visualEffectView.frame = bounds
-        canvasView.frame = bounds
-        let cr: CGFloat = (presentationState == .pill) ? 12.0 : 16.0
-        layer?.cornerRadius = cr
-        visualEffectView.layer?.cornerRadius = cr
+        material.frame = bounds
         if bounds.size != lastLayoutSize || presentationState != lastLayoutState || isPortrait != lastLayoutPortrait {
             lastLayoutSize = bounds.size
             lastLayoutState = presentationState
@@ -575,183 +464,41 @@ final class SnapLayoutBarView: NSView {
         addSlot(cardId: 4, rect: c4Inner, zone: .maximize)
     }
 
-    func drawCanvas(in dirtyRect: NSRect) {
-        let isDark = (effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua)
+    private func drawCanvas(in dirtyRect: NSRect) {
+        guard presentationState == .expanded else { return }
+        let highContrast = NSWorkspace.shared.accessibilityDisplayShouldIncreaseContrast
+        let ink = NSColor.labelColor
+        let accent = NSColor.controlAccentColor
 
-        if presentationState == .pill {
-            // COMPACT PILL MODE: Premium Apple Glass design at top of screen with high translucency
-            let bgPath = NSBezierPath(roundedRect: bounds, xRadius: 12, yRadius: 12)
-
-            // Translucent background with depth (refined Apple Glass)
-            let containerTint = isDark
-                ? NSColor(white: 0.12, alpha: 0.35)
-                : NSColor(white: 1.0, alpha: 0.45)
-            containerTint.setFill()
-            bgPath.fill()
-
-            // High-definition thin outer border
-            let containerRim = isDark
-                ? NSColor(white: 1.0, alpha: 0.22)
-                : NSColor(white: 0.0, alpha: 0.12)
-            containerRim.setStroke()
-            bgPath.lineWidth = 1.0
-            bgPath.stroke()
-
-            // Top specular highlight line simulating light reflection on beveled glass
-            let topHighlightPath = NSBezierPath()
-            let highlightY = bounds.maxY - 1.5
-            topHighlightPath.move(to: CGPoint(x: bounds.minX + 16, y: highlightY))
-            topHighlightPath.line(to: CGPoint(x: bounds.maxX - 16, y: highlightY))
-            let highlightColor = isDark
-                ? NSColor(white: 1.0, alpha: 0.35)
-                : NSColor(white: 1.0, alpha: 0.70)
-            highlightColor.setStroke()
-            topHighlightPath.lineWidth = 1.0
-            topHighlightPath.stroke()
-
-            // VECTOR SNAP LAYOUTS GLYPH AT PILL CENTER:
-            // Draws a geometric emblem consisting of mini screen division panes
-            // and a subtle downward chevron indicating the bar expands on cursor hover
-            let iconW: CGFloat = 24.0
-            let iconH: CGFloat = 12.0
-            let gap: CGFloat = 7.0
-            let chevronW: CGFloat = 7.0
-            let totalContentW = iconW + gap + chevronW
-            let startX = bounds.midX - (totalContentW / 2.0)
-            let iconY = bounds.midY - (iconH / 2.0)
-
-            // Window layout thumbnail (two side-by-side panes)
-            let paneW: CGFloat = (iconW - 2.5) / 2.0
-            let leftPaneRect = CGRect(x: startX, y: iconY, width: paneW, height: iconH)
-            let rightPaneRect = CGRect(x: startX + paneW + 2.5, y: iconY, width: paneW, height: iconH)
-
-            let tileFill = isDark
-                ? NSColor(white: 1.0, alpha: 0.10)
-                : NSColor(white: 0.0, alpha: 0.05)
-            let tileStroke = isDark
-                ? NSColor(white: 1.0, alpha: 0.50)
-                : NSColor(white: 0.18, alpha: 0.40)
-
-            let leftPath = NSBezierPath(roundedRect: leftPaneRect, xRadius: 2.0, yRadius: 2.0)
-            tileFill.setFill()
-            leftPath.fill()
-            tileStroke.setStroke()
-            leftPath.lineWidth = 1.0
-            leftPath.stroke()
-
-            let rightPath = NSBezierPath(roundedRect: rightPaneRect, xRadius: 2.0, yRadius: 2.0)
-            tileFill.setFill()
-            rightPath.fill()
-            tileStroke.setStroke()
-            rightPath.lineWidth = 1.0
-            rightPath.stroke()
-
-            // Subtle Expansion Indicator Chevron (⌵)
-            let chevronStartX = startX + iconW + gap
-            let chevronMidY = bounds.midY
-            let chevronPath = NSBezierPath()
-            chevronPath.move(to: CGPoint(x: chevronStartX, y: chevronMidY + 2.2))
-            chevronPath.line(to: CGPoint(x: chevronStartX + (chevronW / 2.0), y: chevronMidY - 2.2))
-            chevronPath.line(to: CGPoint(x: chevronStartX + chevronW, y: chevronMidY + 2.2))
-            chevronPath.lineCapStyle = .round
-            chevronPath.lineJoinStyle = .round
-            let chevronColor = isDark
-                ? NSColor(white: 1.0, alpha: 0.50)
-                : NSColor(white: 0.20, alpha: 0.40)
-            chevronColor.setStroke()
-            chevronPath.lineWidth = 1.4
-            chevronPath.stroke()
-
-            return
+        for card in cards where card.rect.insetBy(dx: -2, dy: -2).intersects(dirtyRect) {
+            let outline = NSBezierPath(roundedRect: card.rect, xRadius: 10, yRadius: 10)
+            ink.withAlphaComponent(highContrast ? 0.65 : 0.24).setStroke()
+            outline.lineWidth = highContrast ? 1.5 : 1
+            outline.stroke()
         }
 
-        // EXPANDED MODE: Complete menu with spaced cards and high translucency
-        if slots.isEmpty { rebuildSlots() }
-
-        // 1. Apple Glass translucent outer container
-        let bgPath = NSBezierPath(roundedRect: bounds, xRadius: 16, yRadius: 16)
-        let containerTint = isDark
-            ? NSColor(white: 0.12, alpha: 0.25)
-            : NSColor(white: 1.0, alpha: 0.38)
-        containerTint.setFill()
-        bgPath.fill()
-
-        let containerRim = isDark
-            ? NSColor(white: 1.0, alpha: 0.22)
-            : NSColor(white: 0.0, alpha: 0.12)
-        containerRim.setStroke()
-        bgPath.lineWidth = 1.0
-        bgPath.stroke()
-
-        // 2. Draw each CARD (bounded screen thumbnail with subtle background and rim)
-        for card in cards where card.rect.insetBy(dx: -2.0, dy: -2.0).intersects(dirtyRect) {
-            let cardPath = NSBezierPath(roundedRect: card.rect, xRadius: 8, yRadius: 8)
-            let cardTint = isDark
-                ? NSColor(white: 1.0, alpha: 0.04)
-                : NSColor(white: 0.0, alpha: 0.03)
-            cardTint.setFill()
-            cardPath.fill()
-
-            let cardRim = isDark
-                ? NSColor(white: 1.0, alpha: 0.14)
-                : NSColor(white: 0.0, alpha: 0.08)
-            cardRim.setStroke()
-            cardPath.lineWidth = 1.0
-            cardPath.stroke()
-        }
-
-        // 3. Draw each geometric SLOT without text clutter
-        for slot in slots where slot.rect.insetBy(dx: -2.0, dy: -2.0).intersects(dirtyRect) {
-            let isHovered = (slot.id == hoveredSlotID)
-            let slotPath = NSBezierPath(roundedRect: slot.rect, xRadius: 5, yRadius: 5)
-
-            if isHovered {
-                // Hover state: Illuminated light grey translucent glass (Apple Glass)
-                let hoverFill = isDark
-                    ? NSColor(white: 1.0, alpha: 0.32)
-                    : NSColor(white: 0.88, alpha: 0.45)
-                hoverFill.setFill()
-                slotPath.fill()
-
-                // High-contrast specular border
-                let hoverStroke = isDark
-                    ? NSColor.white
-                    : NSColor(white: 0.10, alpha: 0.90)
-                hoverStroke.setStroke()
-                slotPath.lineWidth = 2.0
-                slotPath.stroke()
-
-                // Inner specular glow
-                let innerSlotRect = slot.rect.insetBy(dx: 1.0, dy: 1.0)
-                if innerSlotRect.width > 0 && innerSlotRect.height > 0 {
-                    let innerSlotPath = NSBezierPath(roundedRect: innerSlotRect, xRadius: 4, yRadius: 4)
-                    let innerGlow = isDark
-                        ? NSColor(white: 1.0, alpha: 0.25)
-                        : NSColor(white: 1.0, alpha: 0.55)
-                    innerGlow.setStroke()
-                    innerSlotPath.lineWidth = 0.8
-                    innerSlotPath.stroke()
-                }
+        for slot in slots where slot.rect.insetBy(dx: -2, dy: -2).intersects(dirtyRect) {
+            let selected = slot.id == hoveredSlotID
+            let path = NSBezierPath(roundedRect: slot.rect, xRadius: 6, yRadius: 6)
+            if selected {
+                accent.withAlphaComponent(0.85).setFill()
+                path.fill()
+                // The heavier outline also identifies the target with a graphite accent.
+                (highContrast ? ink : accent).setStroke()
+                path.lineWidth = 2
+                path.stroke()
             } else {
-                // Normal state: Soft neutral inner plate
-                let normalFill = isDark
-                    ? NSColor(white: 1.0, alpha: 0.05)
-                    : NSColor(white: 0.0, alpha: 0.03)
-                normalFill.setFill()
-                slotPath.fill()
-
-                let normalStroke = isDark
-                    ? NSColor(white: 1.0, alpha: 0.16)
-                    : NSColor(white: 0.0, alpha: 0.10)
-                normalStroke.setStroke()
-                slotPath.lineWidth = 1.0
-                slotPath.stroke()
+                ink.withAlphaComponent(highContrast ? 0.20 : 0.13).setFill()
+                path.fill()
+                if highContrast {
+                    ink.withAlphaComponent(0.65).setStroke()
+                    path.stroke()
+                }
             }
         }
     }
 }
 
-/// Canvas overlay for drawing cards over NSVisualEffectView without layer occlusion.
 final class SnapBarCanvasView: NSView {
     var onDraw: ((NSRect) -> Void)?
 

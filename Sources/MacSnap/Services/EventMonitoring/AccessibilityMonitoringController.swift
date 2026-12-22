@@ -26,6 +26,8 @@ final class AccessibilityMonitoringController {
     private var isRunning = false
     private var generation: UInt64 = 0
     private var lastPermission: Bool?
+    private var lastCaptureActive: Bool?
+    var onStatusChanged: (() -> Void)?
 
     init(
         accessibility: any AccessibilityServiceProtocol,
@@ -47,11 +49,11 @@ final class AccessibilityMonitoringController {
         }
     }
 
-    func start() {
+    func start(promptIfNeeded: Bool = true) {
         guard !isRunning else { return }
         isRunning = true
         installDistributedObserver()
-        reconcile(promptIfNeeded: true)
+        reconcile(promptIfNeeded: promptIfNeeded)
         scheduleCheck()
     }
 
@@ -64,6 +66,13 @@ final class AccessibilityMonitoringController {
         }
     }
 
+    /// An explicit retry also covers a tap that macOS reports as enabled but no longer delivers events.
+    func restartCapture() {
+        guard isRunning else { return }
+        monitor.stopMonitoring()
+        refresh()
+    }
+
     func stop() {
         isRunning = false
         generation &+= 1
@@ -72,12 +81,16 @@ final class AccessibilityMonitoringController {
         scheduledInterval = nil
         removeDistributedObserver()
         lastPermission = nil
+        lastCaptureActive = nil
         monitor.stopMonitoring()
     }
 
+    private var captureActive: Bool {
+        lastPermission == true && ((monitor as? any EventMonitoringStatusReporting)?.isMonitoringActive ?? true)
+    }
+
     private var desiredPollInterval: TimeInterval {
-        let isMonitoringActive = (monitor as? any EventMonitoringStatusReporting)?.isMonitoringActive ?? true
-        return (lastPermission == true && isMonitoringActive) ? Self.activePollInterval : Self.retryPollInterval
+        captureActive ? Self.activePollInterval : Self.retryPollInterval
     }
 
     private func installDistributedObserver() {
@@ -108,14 +121,22 @@ final class AccessibilityMonitoringController {
         } else if lastPermission != false {
             monitor.stopMonitoring()
         }
-        if lastPermission != granted {
+        let permissionChanged = lastPermission != granted
+        if permissionChanged {
             lastPermission = granted
             onPermissionChanged(granted)
+        }
+        let active = captureActive
+        if permissionChanged || lastCaptureActive != active {
+            lastCaptureActive = active
+            onStatusChanged?()
         }
     }
 
     private func scheduleCheck() {
         pending?.cancel()
+        // A cancelled slow check may already be queued when recovery changes the interval.
+        generation &+= 1
         let expected = generation
         let interval = desiredPollInterval
         let tolerance = interval >= Self.activePollInterval ? Self.activePollTolerance : Self.retryPollTolerance

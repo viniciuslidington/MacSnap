@@ -29,7 +29,7 @@ final class SparkleAppUpdater: NSObject, AppUpdating, SPUUpdaterDelegate, @preco
         // Never start networking for unbundled tests or an unconfigured release.
         guard bundle.bundleURL.pathExtension == "app",
               let urlString = bundle.object(forInfoDictionaryKey: "SUFeedURL") as? String,
-              let url = URL(string: urlString), url.scheme == "https", url.host != nil,
+              let url = URL(string: urlString), Self.isSupportedFeed(url, bundleIdentifier: bundle.bundleIdentifier),
               let encodedKey = bundle.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
               Data(base64Encoded: encodedKey)?.count == 32 else { return }
         let controller = SPUStandardUpdaterController(
@@ -42,10 +42,23 @@ final class SparkleAppUpdater: NSObject, AppUpdating, SPUUpdaterDelegate, @preco
         controller.startUpdater()
     }
 
+    static func isSupportedFeed(_ url: URL, bundleIdentifier: String?) -> Bool {
+        if url.scheme == "https", url.host != nil { return true }
+        #if MACSNAP_UPDATE_REHEARSAL
+        return bundleIdentifier == "com.viniciuslidington.MacSnap.SigningTest"
+            && url.scheme == "http" && url.host == "127.0.0.1" && url.port != nil
+            && url.path == "/appcast.xml" && url.user == nil && url.password == nil
+        #else
+        return false
+        #endif
+    }
+
     var presentation: UpdatePresentation {
         UpdatePresentation(isAvailable: controller != nil,
                            canCheck: controller?.updater.canCheckForUpdates ?? false,
                            pendingVersion: pendingVersion,
+                           lastCheck: controller?.updater.lastUpdateCheckDate,
+                           allowsAutomaticInstall: controller?.updater.allowsAutomaticUpdates ?? false,
                            isUninstallSafe: !(controller?.updater.sessionInProgress ?? false) && !installationPending && pendingVersion == nil)
     }
 

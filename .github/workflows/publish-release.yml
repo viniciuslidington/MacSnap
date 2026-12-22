@@ -27,6 +27,7 @@ jobs:
       APPROVED_SHA256: ${{ inputs.archive_sha256 }}
       APPROVED_DMG_SHA256: ${{ inputs.dmg_sha256 }}
       MACSNAP_UPDATE_PUBLIC_KEY: ${{ vars.MACSNAP_UPDATE_PUBLIC_KEY }}
+      MACSNAP_SIGNING_CERTIFICATE_SHA1: ${{ vars.MACSNAP_SIGNING_CERTIFICATE_SHA1 }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
@@ -61,7 +62,7 @@ jobs:
           PY
           python3 scripts/update-distribution.py verify --archive "$RUNNER_TEMP/approved/MacSnap.app.zip" --feed "$RUNNER_TEMP/approved/appcast.xml" --tag "$RELEASE_TAG"
           ditto -x -k "$RUNNER_TEMP/approved/MacSnap.app.zip" "$RUNNER_TEMP/extracted"
-          codesign --verify --strict --deep "$RUNNER_TEMP/extracted/MacSnap.app"
+          python3 scripts/update-distribution.py verify-signing --app "$RUNNER_TEMP/extracted/MacSnap.app" --certificate "$MACSNAP_SIGNING_CERTIFICATE_SHA1"
           "$RUNNER_TEMP/dmg-tools/bin/python" scripts/build-dmg.py verify --app "$RUNNER_TEMP/extracted/MacSnap.app" --image "$RUNNER_TEMP/approved/MacSnap.dmg"
       - name: Reject stale feed promotion
         run: python3 scripts/update-distribution.py check-promotion --feed "$RUNNER_TEMP/approved/appcast.xml"

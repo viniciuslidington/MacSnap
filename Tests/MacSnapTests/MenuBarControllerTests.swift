@@ -9,6 +9,20 @@ struct MenuBarControllerTests {
         _ = NSApplication.shared
     }
 
+    @Test func missingDragCaptureMustNotShowActiveWithPermissionGranted() throws {
+        let monitor = GlobalEventMonitor()
+        let controller = MenuBarController(accessibilityService: MenuTestAccessibility(), eventMonitor: monitor)
+        let status = try #require(controller.statusItem)
+        defer { NSStatusBar.system.removeStatusItem(status) }
+        let menu = try #require(status.menu)
+        controller.menuWillOpen(menu)
+        #expect(!monitor.isMonitoringActive)
+        let header = try #require(menu.items.first?.view)
+        let labels = header.subviews.compactMap { ($0 as? NSTextField)?.stringValue }
+        #expect(!labels.contains("Active"))
+        #expect(labels.contains("Reconnecting"))
+    }
+
     @Test func optionSwitchPersistsAndReflectsMonitorState() throws {
         let key = "MacSnap.isOptionSnapEnabled"
         let saved = UserDefaults.standard.object(forKey: key)
@@ -165,7 +179,7 @@ struct MenuBarControllerTests {
             view.draw(view.bounds)
         }
         // Sample the tile background, away from its icon, text and rounded edge.
-        let color = bitmap.colorAt(x: 4, y: 24)!.usingColorSpace(.deviceRGB)!
+        let color = bitmap.colorAt(x: 4, y: bitmap.pixelsHigh / 2)!.usingColorSpace(.deviceRGB)!
         return [color.redComponent, color.greenComponent, color.blueComponent].map {
             Int(($0 * 255).rounded())
         }

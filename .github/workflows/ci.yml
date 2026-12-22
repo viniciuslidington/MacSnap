@@ -7,17 +7,27 @@ on:
     branches: [ main ]
 
 jobs:
+  compatibility:
+    name: Test AppKit fallback with Xcode 16
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: '^16'
+      - run: swift test
+
   test:
     name: Run Unit Tests
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
 
-      - name: Select Xcode 16 (Swift 6)
+      - name: Select Xcode 26 for Liquid Glass
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '^16'
+          xcode-version: '^26'
 
       - name: Verify Swift Toolchain
         run: swift --version
@@ -35,8 +45,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/dmg-tools"
           "$RUNNER_TEMP/dmg-tools/bin/python" -m pip install -r scripts/requirements-dmg.txt
-          swift build -c release
-          PACKAGE_BIN="$(swift build -c release --show-bin-path)/MacSnap"
+          PACKAGE_BIN="$(./scripts/build-release.sh)/MacSnap"
           python3 scripts/update-distribution.py assemble --binary "$PACKAGE_BIN" --output "$RUNNER_TEMP/package/MacSnap.app" --allow-unconfigured
           ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/package/MacSnap.app" "$RUNNER_TEMP/package/MacSnap.app.zip"
           "$RUNNER_TEMP/dmg-tools/bin/python" scripts/build-dmg.py build --app "$RUNNER_TEMP/package/MacSnap.app" --image "$RUNNER_TEMP/package/MacSnap.dmg"

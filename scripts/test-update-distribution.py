@@ -27,6 +27,27 @@ def feed(build=8, version="1.0.8", *, signature=None, tag=None):
 
 
 class UpdatePublicationTests(unittest.TestCase):
+    def test_stable_signing_requirement_pins_identifier_and_certificate(self):
+        fingerprint = "A" * 40
+        requirement = updates.signing_requirement(updates.APP_ID, fingerprint)
+        self.assertEqual(requirement, f'identifier "{updates.APP_ID}" and certificate leaf = H"{"a" * 40}"')
+        for identifier, pin in [("example.app", fingerprint), (updates.APP_ID, "-"), (updates.APP_ID, "a" * 39)]:
+            with self.subTest(identifier=identifier, pin=pin), self.assertRaises(ValueError):
+                updates.signing_requirement(identifier, pin)
+
+    def test_signing_verification_rejects_a_different_embedded_requirement(self):
+        fingerprint = "a" * 40
+        requirement = updates.signing_requirement(updates.APP_ID, fingerprint)
+        app = Path("MacSnap.app")
+        with patch.object(updates.subprocess, "run") as verify, \
+                patch.object(updates.subprocess, "check_output", return_value=f"designated => {requirement}\n"):
+            updates.verify_signing_identity(app, updates.APP_ID, fingerprint)
+            self.assertIn("-R=" + requirement, verify.call_args.args[0])
+        with patch.object(updates.subprocess, "run"), \
+                patch.object(updates.subprocess, "check_output", return_value="designated => identifier \"other\"\n"):
+            with self.assertRaisesRegex(ValueError, "stable designated requirement"):
+                updates.verify_signing_identity(app, updates.APP_ID, fingerprint)
+
     def test_revision_tags_bind_display_version_and_build(self):
         info = {"CFBundleShortVersionString": "1.0.11", "CFBundleVersion": "12"}
         updates.validate_release_tag("v1.0.11-build.12", info)

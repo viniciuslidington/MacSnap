@@ -27,6 +27,7 @@ NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 ET.register_namespace("sparkle", NS)
 SPARKLE = ROOT / ".build/artifacts/sparkle/Sparkle"
 APP_ID = "com.viniciuslidington.MacSnap"
+STAGING_APP_ID = APP_ID + ".SigningTest"
 
 
 def require(condition, message):
@@ -160,6 +161,25 @@ def archive_info(archive):
     return info
 
 
+def signing_requirement(identifier, fingerprint):
+    """Bind a release to its bundle identifier and the exact certificate."""
+    require(identifier in {APP_ID, STAGING_APP_ID}, "Unexpected signing identifier")
+    require(isinstance(fingerprint, str) and re.fullmatch(r"[a-fA-F0-9]{40}", fingerprint),
+            "Expected the 40-digit SHA-1 code-signing certificate fingerprint")
+    return f'identifier "{identifier}" and certificate leaf = H"{fingerprint.lower()}"'
+
+
+def verify_signing_identity(app, identifier, fingerprint):
+    requirement = signing_requirement(identifier, fingerprint)
+    subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
+    subprocess.run(["codesign", "--verify", "--strict", "-R=" + requirement, str(app)], check=True)
+    # Verify the embedded designated requirement, not just the signature's ability to meet our pin.
+    output = subprocess.check_output(["codesign", "-d", "-r-", str(app)], stderr=subprocess.STDOUT, text=True)
+    embedded = next((line.removeprefix("designated => ").strip() for line in output.splitlines()
+                     if line.startswith("designated => ")), None)
+    require(embedded == requirement, "The app does not embed the expected stable designated requirement")
+
+
 def assemble(args):
     info = plistlib.loads((ROOT / "Resources/Info.plist").read_bytes())
     if args.version:
@@ -168,6 +188,20 @@ def assemble(args):
     if args.build:
         require(args.build.isdecimal() and int(args.build) > 0, "Invalid build number")
         info["CFBundleVersion"] = args.build
+    if args.staging_port is not None:
+        require(1 <= args.staging_port <= 65535, "Invalid staging port")
+        require(args.signing_certificate, "The signing rehearsal requires a certificate")
+        info.update(CFBundleIdentifier=STAGING_APP_ID, CFBundleName="MacSnap Signing Test",
+                    CFBundleDisplayName="MacSnap Signing Test",
+                    SUFeedURL=f"http://127.0.0.1:{args.staging_port}/appcast.xml",
+                    SUEnableAutomaticChecks=False,
+                    NSAppTransportSecurity={"NSAllowsLocalNetworking": True})
+    if args.signing_certificate:
+        requirement = signing_requirement(info["CFBundleIdentifier"], args.signing_certificate)
+        require(args.identity == "-", "Choose either a certificate pin or a local signing identity")
+    else:
+        require(args.signing_keychain is None, "A signing keychain requires a certificate pin")
+        requirement = None
     public = os.environ.get("MACSNAP_UPDATE_PUBLIC_KEY", "").strip()
     if public:
         decoded(public, 32, "public key")
@@ -175,7 +209,8 @@ def assemble(args):
     else:
         require(args.allow_unconfigured, "MACSNAP_UPDATE_PUBLIC_KEY is required for a release")
     app = args.output.resolve()
-    require(app.name == "MacSnap.app", "Output must be named MacSnap.app")
+    expected_app_name = "MacSnap Signing Test.app" if args.staging_port is not None else "MacSnap.app"
+    require(app.name == expected_app_name, f"Output must be named {expected_app_name}")
     require(not app.exists(), "Output already exists; choose a fresh candidate directory")
     (app / "Contents/MacOS").mkdir(parents=True)
     (app / "Contents/Resources").mkdir()
@@ -194,9 +229,18 @@ def assemble(args):
     (app / "Contents/Resources/Sparkle-LICENSE.txt").write_bytes((SPARKLE / "LICENSE").read_bytes())
     (app / "Contents/Info.plist").write_bytes(plistlib.dumps(info))
     # Vendor helpers retain their original signatures and runtime flags. Sign outer layers last.
-    for path in [app / "Contents/Helpers/MacSnapUninstaller", app / "Contents/Frameworks/Sparkle.framework", app]:
-        subprocess.run(["codesign", "--force", "--sign", args.identity, str(path)], check=True)
-    subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
+    identity = args.signing_certificate or args.identity
+    sign = ["codesign", "--force", "--sign", identity]
+    if args.signing_keychain:
+        sign.extend(["--keychain", str(args.signing_keychain)])
+    for path in [app / "Contents/Helpers/MacSnapUninstaller", app / "Contents/Frameworks/Sparkle.framework"]:
+        subprocess.run([*sign, str(path)], check=True)
+    if requirement:
+        subprocess.run([*sign, "--requirements", "=designated => " + requirement, str(app)], check=True)
+        verify_signing_identity(app, info["CFBundleIdentifier"], args.signing_certificate)
+    else:
+        subprocess.run([*sign, str(app)], check=True)
+        subprocess.run(["codesign", "--verify", "--strict", "--deep", str(app)], check=True)
     linked = subprocess.check_output(["otool", "-l", str(app / "Contents/MacOS/MacSnap")], text=True)
     require("@executable_path/../Frameworks" in linked, "Missing self-contained framework runpath")
     print(f"Assembled and verified {app}")
@@ -353,8 +397,14 @@ def main():
     app.add_argument("--output", type=Path, required=True)
     app.add_argument("--allow-unconfigured", action="store_true")
     app.add_argument("--identity", default="-")
+    app.add_argument("--signing-certificate", help="Pin a self-signed certificate by its SHA-1 fingerprint")
+    app.add_argument("--signing-keychain", type=Path, help="Keychain containing the pinned signing identity")
+    app.add_argument("--staging-port", type=int, help="Use the isolated signing-test identity and local feed")
     app.add_argument("--version")
     app.add_argument("--build")
+    signature = commands.add_parser("verify-signing")
+    signature.add_argument("--app", type=Path, required=True)
+    signature.add_argument("--certificate", required=True)
     candidate = commands.add_parser("prepare")
     candidate.add_argument("--archive", type=Path, required=True)
     candidate.add_argument("--tag", required=True)
@@ -370,6 +420,7 @@ def main():
     promote.add_argument("--feed", type=Path, required=True)
     args = parser.parse_args()
     if args.command == "assemble": assemble(args)
+    elif args.command == "verify-signing": verify_signing_identity(args.app, APP_ID, args.certificate)
     elif args.command == "prepare": prepare(args)
     elif args.command == "hydrate": hydrate(args)
     elif args.command == "check-promotion": promotion(args)

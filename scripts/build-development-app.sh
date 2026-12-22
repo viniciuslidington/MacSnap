@@ -22,8 +22,7 @@ else
 fi
 
 swift test
-swift build -c release "${ARCH_FLAGS[@]}"
-BUILD_DIR="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)"
+BUILD_DIR="$(./scripts/build-release.sh "${ARCH_FLAGS[@]}")"
 TEST_ROOT="$(mktemp -d "$PROJECT_DIR/.build/manual-test.XXXXXX")"
 TEST_APP="$TEST_ROOT/MacSnap.app"
 

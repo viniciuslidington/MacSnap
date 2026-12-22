@@ -1,8 +1,8 @@
 # MacSnap 🪟⚡
 
-Update-channel implementation and release readiness are documented in [Automatic updates](docs/automatic-updates.md). The current public 1.0.7 download still needs one manual bootstrap into a future updater-enabled release; no automatic-update availability is claimed for that binary.
+To check for a new version, open the MacSnap menu and choose **Check for Updates…**. Use **Updates → Automatically Check for Updates** to opt in to scheduled checks. [Update and recovery guide](docs/automatic-updates.md).
 
-> Native macOS window manager built with **pure Swift**, bringing the convenience and power of **Windows 11 Snap Layouts** and **interactive paired split resizing** to the Mac ecosystem with a refined **Apple Glass UI** aesthetic.
+> Native macOS window manager built with **pure Swift**, bringing the convenience and power of **Windows 11 Snap Layouts** and **interactive paired split resizing** to the Mac ecosystem with native **Liquid Glass** controls on macOS 26 and later.
 
 [![macOS](https://img.shields.io/badge/macOS-13.0%2B-blue?logo=apple&logoColor=white)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-6.0-orange?logo=swift&logoColor=white)](https://swift.org)
@@ -15,9 +15,9 @@ Update-channel implementation and release readiness are documented in [Automatic
 
 ## Install with drag and drop
 
-DMG packaging is prepared for the next release. Download **MacSnap.dmg**, open it and drag MacSnap onto the **Applications** shortcut. Open the app from Applications, then eject the disk image. This keeps the installed app out of Downloads and off the read-only installer volume.
+Download **MacSnap.dmg** from the [release page](https://github.com/viniciuslidington/MacSnap/releases), open it and drag MacSnap onto the **Applications** shortcut. Open the app from Applications, then eject the disk image. This keeps the installed app out of Downloads and off the read-only installer volume.
 
-The website switches to the DMG only after that artifact is published and verified; the current public 1.0.7 download remains a ZIP. ZIP archives are also retained for Sparkle updates and the Terminal installer. [Build, verification and release steps](docs/dmg-installer.md).
+ZIP archives are retained for Sparkle updates and the Terminal installer. [Build, verification and release steps](docs/dmg-installer.md).
 
 ## ⚡ Quick Command-Line Installation
 
@@ -42,7 +42,7 @@ To preview the cleanup from Terminal before confirming it:
 /Applications/MacSnap.app/Contents/Helpers/MacSnapUninstaller --dry-run
 ```
 
-The public 1.0.7 build predates that helper. From this source checkout, use `./scripts/uninstall.sh --dry-run`, then `./scripts/uninstall.sh` and type `UNINSTALL`. Quit MacSnap first. Once a release includes the helper, the remote installer can use the same removal flow:
+Version 1.0.7 predates that helper. From this source checkout, use `./scripts/uninstall.sh --dry-run`, then `./scripts/uninstall.sh` and type `UNINSTALL`. Quit MacSnap first. For builds with the helper, the remote installer supports the same removal flow.
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/viniciuslidington/MacSnap/main/install.sh)" -- --uninstall
@@ -53,7 +53,7 @@ The public 1.0.7 build predates that helper. From this source checkout, use `./s
 ## 🎯 Key Features
 
 ### 1. 🪟 Top Snap Bar (Windows 11 Style)
-- **Collapsible Apple Glass Pill**: Dragging a window tab summons a subtle translucent glass pill at the top of the active display featuring a vector screen-split glyph.
+- **Collapsible Layout Bar**: Dragging a window tab summons a subtle translucent glass pill at the top of the active display featuring a vector screen-split glyph.
 - **Dynamic Multi-Monitor Tracking**: Follows cursor location dynamically across displays, seamlessly adapting between horizontal (16:9 / Ultrawide) and vertical (Portrait) screens.
 - **On-Demand Hover Expansion**: Approaching the pill smoothly expands it into clean geometric layout templates without text clutter. Moving the cursor away collapses it back into the pill.
 - **Landscape Templates (16:9 / Ultrawide):**
@@ -76,15 +76,15 @@ The public 1.0.7 build predates that helper. From this source checkout, use `./s
 - **Four Screen Corners:** Divides screen into 25% quadrants.
 - **Side Edges on Portrait Displays:** Snaps into thirds (1/3) based on cursor height along the edge.
 
-### 3. 🎨 Apple Glass UI & Translucent Preview
-- Translucent *frosted glass* effect (`NSVisualEffectView` with vibrant popover material), subtle specular highlights, and luminous bevel borders.
-- Calibrated transparency ensuring underlying text and windows remain readable.
+### 3. 🎨 Liquid Glass & Snap Preview
+- The floating layout bar and resize handle use AppKit’s `NSGlassEffectView` on macOS 26 and later. Earlier macOS versions use `NSVisualEffectView`.
+- The selected slot and the preview outline share the system accent color. Reduce Motion disables sliding and resizing animations.
 - Optimal layer ordering: the layout menu always stays in front of the preview overlay, providing continuous visual orientation.
 
 ### 4. 🔗 Paired Windows & Interactive Multi-Monitor Split (Snap Assist)
-- **Real-Time Dual-Window Frosted Blur**: While dragging the central resize divider, both windows are wrapped in an elegant *Apple Glass* frosted blur overlay that resizes smoothly at 120Hz, masking any third-party app repaint stutter. Upon release, the blur fades out cleanly.
+- **Real-Time Dual-Window Frosted Blur**: While dragging the central resize divider, a frosted overlay shows each app’s icon and name as the split changes. Upon release, the blur fades out cleanly.
 - **Auto-Detection of Existing Windows**: Automatically identifies open windows placed side-by-side or stacked on the same display, attaching an interactive resize divider at their junction.
-- **On-Demand Hover-Only Visibility**: The divider handle remains 100% invisible during normal work, fading in smoothly (*Apple Glass*) only when the cursor hovers near the split seam.
+- **On-Demand Hover-Only Visibility**: The divider handle remains 100% invisible during normal work, fading in smoothly only when the cursor hovers near the split seam.
 - **Persistent Multi-Monitor Support**: Each connected screen maintains its paired window state independently. Adjusting a split on a landscape monitor does not disturb pairing on a vertical monitor.
 - **Subtle Magnetic Snapping:** Dragging the divider near 50/50, 33/67, or 67/33 smoothly locks into the exact ratio.
 
@@ -139,7 +139,8 @@ Sources/MacSnap/
     │   ├── PairedResizeManager.swift    # Per-display pairs, discovery, and divider presentation
     │   └── PairedResizeSession.swift    # Resize gesture, ordered writes, and observed settlement
     └── UI/
-        ├── SnapLayoutBarWindow.swift        # Apple Glass floating layout bar (Pill and Expanded)
+        ├── FloatingControlMaterial.swift     # AppKit glass and compatibility material
+        ├── SnapLayoutBarWindow.swift        # Floating layout bar (Pill and Expanded)
         ├── PreviewOverlayWindow.swift       # Translucent snap preview overlay window
         ├── PairedResizeOverlayWindow.swift  # Dual-window frosted blur overlay during paired resize
         ├── DividerHandleWindow.swift        # Interactive split divider bar
@@ -175,7 +176,7 @@ To clone and build locally:
 
 ### Requirements:
 - macOS 13.0 (Ventura) or later
-- Xcode 16+ or Command Line Tools with Swift 6 support
+- Xcode 26+ or matching Command Line Tools for Liquid Glass. Xcode 16 builds use the compatibility material on all systems.
 
 ```bash
 # 1. Clone repository
@@ -196,6 +197,8 @@ macOS requires **Accessibility** permission so that MacSnap can query dimensions
 2. You can also grant permission anytime in:
    **System Settings > Privacy & Security > Accessibility**
 3. Enable the toggle next to **MacSnap**.
+
+If dragging stops after updating, remove the old MacSnap entry in Accessibility and add the current copy from Applications again. See [recovery steps](docs/automatic-updates.md#recovering-window-management-after-an-update).
 
 ---
 

@@ -122,7 +122,7 @@
     "native_tiling_image_alt": "Ajustes de mosaico de janelas do macOS em inglês, com as opções de bordas, barra de menus, arraste com Option e margens desativadas.",
     "native_tiling_image_caption": "Referência visual: desative as três primeiras opções descritas acima. Os nomes podem variar conforme a versão do macOS.",
     "independently_distributed": "Por que o macOS mostra este aviso?",
-    "ad_hoc_notice_prefix": "O MacSnap atualmente tem assinatura ad hoc, sem certificado Developer ID nem notarização da Apple. Esse aviso significa que a Apple não pôde verificar o app, e não que houve detecção de malware.",
+    "ad_hoc_notice_prefix": "O MacSnap é distribuído sem certificado Developer ID nem notarização da Apple. Esse aviso significa que a Apple não pôde verificar o app, e não que houve detecção de malware.",
     "notarization_cost": "A assinatura padrão do Apple Developer Program custa US$ 99 por ano, com preços regionais. Este projeto independente mantém, por enquanto, a distribuição sem essa assinatura, e o MacSnap continua gratuito e de código aberto.",
     "apple_program_link": "Veja os detalhes do programa da Apple",
     "trust_explanation": "Código aberto significa que você pode auditar o projeto, não que ele foi revisado pela Apple ou tem segurança garantida. Confira a origem da release antes de autorizar o app.",

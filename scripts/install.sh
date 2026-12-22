@@ -37,9 +37,7 @@ fi
 
 echo "📦 Building production binary (Release)..."
 cd "$PROJECT_DIR"
-swift build -c release "${ARCH_FLAGS[@]}"
-
-RELEASE_BIN="$(swift build -c release "${ARCH_FLAGS[@]}" --show-bin-path)/MacSnap"
+RELEASE_BIN="$(./scripts/build-release.sh "${ARCH_FLAGS[@]}")/MacSnap"
 
 if [ ! -f "$RELEASE_BIN" ]; then
     echo "❌ Error: Compiled binary was not found."
