@@ -63,8 +63,18 @@ if (menuToggle && mobileMenu) {
 
   menuToggle.addEventListener("click", () => setMenuOpen(!menuOpen));
 
-  for (const link of mobileMenu.querySelectorAll("[data-mobile-link]")) {
-    link.addEventListener("click", () => setMenuOpen(false));
+  for (const link of document.querySelectorAll("[data-mobile-link], .site-header a[href^=\"#\"]")) {
+    link.addEventListener("click", () => {
+      if (!menuOpen) return;
+      setMenuOpen(false);
+      if (link.hash) {
+        const target = document.getElementById(link.hash.slice(1));
+        if (target) {
+          target.setAttribute("tabindex", "-1");
+          target.focus({ preventScroll: true });
+        }
+      }
+    });
   }
 
   document.addEventListener("keydown", (event) => {
@@ -99,11 +109,14 @@ if (navLinks.length && typeof IntersectionObserver === "function") {
       else link.removeAttribute("aria-current");
     }
   };
+  const visibleSections = new Set();
   const navObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (entry.isIntersecting) setActiveNav(entry.target.id);
+        if (entry.isIntersecting) visibleSections.add(entry.target.id);
+        else visibleSections.delete(entry.target.id);
       }
+      setActiveNav(sections.find((section) => visibleSections.has(section.id))?.id);
     },
     { rootMargin: "-25% 0px -60% 0px", threshold: 0 },
   );
@@ -330,6 +343,7 @@ if (layoutDemo) {
   const trigger = layoutDemo.querySelector(".layout-trigger");
   const panel = layoutDemo.querySelector(".layout-panel");
   const slots = [...layoutDemo.querySelectorAll(".layout-template button")];
+  slots.forEach((slot) => { slot.disabled = false; });
   const initialCaption = layoutCaption.textContent.trim();
   const selectedSlot = () => slots.find((slot) => slot.getAttribute("aria-pressed") === "true");
   const restorePreview = () => {

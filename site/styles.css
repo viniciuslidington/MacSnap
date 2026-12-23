@@ -616,6 +616,8 @@ img {
 .mobile-menu {
   position: fixed;
   inset: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 90;
   background: var(--overlay-glass);
   backdrop-filter: blur(24px);
@@ -638,6 +640,9 @@ img {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  align-self: flex-start;
+  min-height: 100%;
+  gap: var(--space-300);
   width: 100%;
   padding: var(--space-900) var(--space-300) var(--space-500);
 }
@@ -1329,11 +1334,8 @@ img {
   align-items: center;
   justify-content: center;
   gap: var(--space-100);
-  padding: var(--space-200);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-xl);
-  background: var(--surface);
-  color: var(--ink-soft);
+  padding: var(--space-75);
+  color: var(--muted);
 }
 
 .mini-layout {
@@ -1355,15 +1357,6 @@ img {
   transition:
     transform var(--duration-color) var(--ease-out),
     opacity var(--duration-color) var(--ease-out);
-}
-
-.layout-types li:hover .mini-layout i {
-  opacity: 0.55;
-  transform: translateY(-2px);
-}
-
-.layout-types li:hover .mini-layout i:nth-child(2n) {
-  transform: translateY(2px);
 }
 
 .mini-layout.thirds {
@@ -1781,7 +1774,10 @@ img {
 .step-card p,
 .update-note p,
 .native-tiling-copy p,
-.installation-explanation p { max-width: 72ch; }
+.installation-explanation p { max-width: 58ch; }
+
+.install-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-75); }
+.install-actions .release-fallback { margin: 0; }
 
 .native-tiling-note,
 .installation-note {
@@ -2115,7 +2111,7 @@ img {
   .primary-nav {
     display: none;
   }
-  .menu-toggle {
+  .has-js .menu-toggle {
     display: inline-flex;
   }
   .paired-grid,
@@ -2189,8 +2185,9 @@ img {
   .header-download-label {
     display: none;
   }
-  .header-download { min-height: 40px; }
-  .language-switch a { min-height: 28px; }
+  .header-download { min-height: 44px; min-width: 44px; }
+  .menu-toggle { width: 44px; height: 44px; flex-shrink: 0; }
+  .language-switch a { min-height: 36px; }
   .hero {
     padding-top: var(--space-500);
     padding-bottom: var(--space-500);
@@ -2224,6 +2221,15 @@ img {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-75);
   }
+  .layout-template { height: 108px; }
+  .template-thirds, .template-wide-left, .template-wide-right { grid-column: span 2; }
+  .layout-label { order: -3; }
+  .layout-result { order: -2; width: min(260px, 100%); position: sticky; top: 90px; z-index: 4; }
+  .layouts-capture figcaption { order: -1; }
+  .pair-first, .pair-second { padding: var(--space-75); gap: var(--space-75); }
+  .diagram-heading { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+  .diagram-title { overflow-wrap: anywhere; }
+
   .pair-diagram {
     height: 240px;
   }
@@ -2284,4 +2290,24 @@ img {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Progressive enhancement and compact phone navigation. */
+html:not(.has-js) .interactive-instruction { display: none; }
+.layout-template button:disabled { cursor: default; }
+.layout-template button:disabled:hover { background: var(--surface); border-color: var(--border-strong); }
+.layout-template button:disabled[aria-pressed="true"] { background: var(--accent); }
+@media (max-width: 960px) {
+  html:not(.has-js) .site-header-wrap { position: static; }
+  html:not(.has-js) .site-header { flex-wrap: wrap; }
+  html:not(.has-js) .primary-nav { display: flex; order: 3; width: 100%; flex-wrap: wrap; justify-content: center; }
+}
+@media (max-width: 360px) {
+  .site-header-wrap { padding-inline: var(--space-75); }
+  .site-header { gap: var(--space-50); padding: var(--space-50); }
+  .brand { flex-shrink: 0; padding: var(--space-50); gap: var(--space-50); font-size: 16px; }
+  .brand img { width: 24px; height: 24px; }
+  .header-controls { gap: var(--space-50); }
+  .language-switch a { padding-inline: var(--space-50); }
+  .layout-template { height: 112px; }
 }

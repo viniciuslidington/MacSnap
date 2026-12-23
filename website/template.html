@@ -264,7 +264,7 @@
 
         <figure class="layouts-capture">
           <div class="layout-label caption-4">
-            <span>{{copy.there_when_you_need_it}}</span>
+            <span class="interactive-instruction">{{copy.layout_instruction}}</span><noscript>{{copy.static_layout_instruction}}</noscript>
           </div>
           <div class="layout-stage" data-layout-demo>
             <div class="layout-backdrop" aria-hidden="true">
@@ -291,30 +291,30 @@
             <div class="layout-panel" id="layout-panel">
               <div class="layout-playground" role="group" aria-label="{{copy.explore_the_layout_slots}}">
                 <div class="layout-template" role="group" aria-label="{{copy.halves}}">
-                  <button type="button" aria-label="{{copy.left_half}}" aria-pressed="true" data-layout-frame="0 0 50 100"></button>
-                  <button type="button" aria-label="{{copy.right_half}}" aria-pressed="false" data-layout-frame="50 0 50 100"></button>
+                  <button type="button" aria-label="{{copy.left_half}}" aria-pressed="true" disabled data-layout-frame="0 0 50 100"></button>
+                  <button type="button" aria-label="{{copy.right_half}}" aria-pressed="false" disabled data-layout-frame="50 0 50 100"></button>
                 </div>
                 <div class="layout-template template-thirds" role="group" aria-label="{{copy.thirds}}">
-                  <button type="button" aria-label="{{copy.left_third}}" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
-                  <button type="button" aria-label="{{copy.middle_third}}" aria-pressed="false" data-layout-frame="33.333 0 33.334 100"></button>
-                  <button type="button" aria-label="{{copy.right_third}}" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.left_third}}" aria-pressed="false" disabled data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.middle_third}}" aria-pressed="false" disabled data-layout-frame="33.333 0 33.334 100"></button>
+                  <button type="button" aria-label="{{copy.right_third}}" aria-pressed="false" disabled data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-left" role="group" aria-label="{{copy.left_two_thirds}}">
-                  <button type="button" aria-label="{{copy.left_two_thirds}}" aria-pressed="false" data-layout-frame="0 0 66.667 100"></button>
-                  <button type="button" aria-label="{{copy.right_one_third}}" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.left_two_thirds}}" aria-pressed="false" disabled data-layout-frame="0 0 66.667 100"></button>
+                  <button type="button" aria-label="{{copy.right_one_third}}" aria-pressed="false" disabled data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-right" role="group" aria-label="{{copy.right_two_thirds}}">
-                  <button type="button" aria-label="{{copy.left_one_third}}" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
-                  <button type="button" aria-label="{{copy.right_two_thirds}}" aria-pressed="false" data-layout-frame="33.333 0 66.667 100"></button>
+                  <button type="button" aria-label="{{copy.left_one_third}}" aria-pressed="false" disabled data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.right_two_thirds}}" aria-pressed="false" disabled data-layout-frame="33.333 0 66.667 100"></button>
                 </div>
                 <div class="layout-template template-quarters" role="group" aria-label="{{copy.quarters}}">
-                  <button type="button" aria-label="{{copy.top_left_quarter}}" aria-pressed="false" data-layout-frame="0 0 50 50"></button>
-                  <button type="button" aria-label="{{copy.top_right_quarter}}" aria-pressed="false" data-layout-frame="50 0 50 50"></button>
-                  <button type="button" aria-label="{{copy.bottom_left_quarter}}" aria-pressed="false" data-layout-frame="0 50 50 50"></button>
-                  <button type="button" aria-label="{{copy.bottom_right_quarter}}" aria-pressed="false" data-layout-frame="50 50 50 50"></button>
+                  <button type="button" aria-label="{{copy.top_left_quarter}}" aria-pressed="false" disabled data-layout-frame="0 0 50 50"></button>
+                  <button type="button" aria-label="{{copy.top_right_quarter}}" aria-pressed="false" disabled data-layout-frame="50 0 50 50"></button>
+                  <button type="button" aria-label="{{copy.bottom_left_quarter}}" aria-pressed="false" disabled data-layout-frame="0 50 50 50"></button>
+                  <button type="button" aria-label="{{copy.bottom_right_quarter}}" aria-pressed="false" disabled data-layout-frame="50 50 50 50"></button>
                 </div>
                 <div class="layout-template template-max" role="group" aria-label="{{copy.maximize}}">
-                  <button type="button" aria-label="{{copy.maximized_window}}" aria-pressed="false" data-layout-frame="0 0 100 100"></button>
+                  <button type="button" aria-label="{{copy.maximized_window}}" aria-pressed="false" disabled data-layout-frame="0 0 100 100"></button>
                 </div>
               </div>
             </div>
@@ -429,12 +429,18 @@
               <h2 id="install-title" class="heading-3">{{copy.install_title}}</h2>
               <p class="body-3 section-lead">{{copy.install_intro}}</p>
             </div>
+            <div class="install-actions">
             <a class="button button-md" href="{{download_url}}" data-release-download>
               <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
                 <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
               </svg>
               <span>{{installer.download_label}}</span>
             </a>
+              <p class="caption-2 release-fallback">
+            {{copy.download_fallback_prefix}}
+            <a href="{{release_url}}">{{copy.visit_release_page}}</a>
+          </p>
+            </div>
           </div>
 
           <p class="install-route-label caption-3">{{copy.install_route_label}}</p>
@@ -453,7 +459,10 @@
             <li class="step-card">
               <span class="step-number mono caption-3">03</span>
               <h3 class="title-2">{{copy.open_anyway_title}}</h3>
+              <p class="body-6">{{copy.ad_hoc_notice_prefix}}</p>
+              <p class="body-6">{{copy.trust_explanation}} <a href="{{release_url}}">{{copy.verify_release}}</a> · <a href="{{apple_support}}">{{copy.apple_guidance}}</a></p>
               <p class="body-6">{{copy.open_anyway_body}}</p>
+              <a class="caption-2" href="#install-note-title">{{copy.independently_distributed}}</a>
             </li>
             <li class="step-card">
               <span class="step-number mono caption-3">04</span>
@@ -462,16 +471,9 @@
             </li>
           </ol>
 
-          <aside class="update-note" aria-labelledby="update-note-title">
-            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
-            <div>
-              <h3 id="update-note-title" class="title-2">{{copy.update_note_title}}</h3>
-              <p class="body-6">{{copy.update_note_body}}</p>
-            </div>
-          </aside>
-
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
             <div class="native-tiling-copy">
+              <span class="step-number mono caption-3">05</span>
               <h3 id="native-tiling-title" class="title-2">{{copy.native_tiling_title}}</h3>
               <p class="body-6">{{copy.native_tiling_intro}}</p>
               <ul class="native-tiling-list body-6">
@@ -494,6 +496,14 @@
               />
               <figcaption class="caption-4">{{copy.native_tiling_image_caption}}</figcaption>
             </figure>
+          </aside>
+
+          <aside class="update-note" aria-labelledby="update-note-title">
+            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
+            <div>
+              <h3 id="update-note-title" class="title-2">{{copy.update_note_title}}</h3>
+              <p class="body-6">{{copy.update_note_body}}</p>
+            </div>
           </aside>
 
           <aside class="installation-note" aria-labelledby="install-note-title">
@@ -521,11 +531,6 @@
               </p>
             </div>
           </aside>
-
-          <p class="caption-2 release-fallback">
-            {{copy.download_fallback_prefix}}
-            <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">{{copy.visit_release_page}}</a>
-          </p>
 
           <details class="terminal-install" id="terminal-install">
             <summary>
