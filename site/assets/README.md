@@ -1,6 +1,6 @@
 # Landing page asset provenance
 
-Initial assets generated on 2026-10-29; the menu render was refreshed on 2026-11-02 for MacSnap 1.0.11/build 12. The menu and social cards were refreshed on 2026-12-23 from MacSnap 1.0.14/build 16 and the bilingual website hero. The PNGs of the native controls are AppKit **source renders**, not a screen recording or a capture of a user's desktop.
+Initial assets generated on 2026-10-29; the menu render was refreshed on 2026-11-02 for MacSnap 1.0.11/build 12. The menu and social cards were refreshed on 2026-12-23 from MacSnap 1.0.14/build 16 and the bilingual website hero. The hero menu now uses the native Dark Aqua appearance (website dark theme). The PNGs of the native controls are AppKit **source renders**, not a screen recording or a capture of a user's desktop.
 
 | Asset | Dimensions | Source |
 | --- | --- | --- |
@@ -11,9 +11,9 @@ Initial assets generated on 2026-10-29; the menu render was refreshed on 2026-11
 | `social-preview.png` | 1200 × 630 px | English browser render of the refreshed landing-page hero using the original icon, the current native menu render and the self-hosted fonts below |
 | `social-preview-pt.png` | 1200 × 630 px | Portuguese browser render of the same composition |
 
-Run `python3 scripts/render-site-menu.py` on macOS to regenerate `menu-native.png` from the current production sections and version metadata. The Option accelerator is shown off, matching its default; other enabled states are illustrative.
+Run `python3 scripts/render-site-menu.py --appearance dark` on macOS to regenerate `menu-native.png` from the current production sections and version metadata. The Option accelerator is shown off, matching its default; other enabled states are illustrative.
 
-The native views were compiled from this checkout with Swift 6 into a temporary render harness outside the repository. The harness appended an entry point to a temporary copy of `MenuBarController.swift` to access its private section views, and otherwise compiled the unchanged production sources (excluding the app's normal `main.swift`). It created offscreen AppKit windows, used the Aqua appearance and `NSView.cacheDisplay` at 2× resolution, and wrote PNGs. No window was shown, no event monitor was started, no Accessibility prompt was requested, no user windows were moved, and no preferences were changed.
+The native views were compiled from this checkout with Swift 6 into a temporary render harness outside the repository. The harness appended an entry point to a temporary copy of `MenuBarController.swift` to access its private section views, and otherwise compiled the unchanged production sources (excluding the app's normal `main.swift`). It created offscreen AppKit windows, used Dark Aqua for the current hero menu (Aqua for the original layout bar render) and `NSView.cacheDisplay` at 2× resolution, and wrote PNGs. No window was shown, no event monitor was started, no Accessibility prompt was requested, no user windows were moved, and no preferences were changed.
 
 The menu image is a composition of the actual section views on a neutral background. It omits the system-drawn Horizontal Layouts and Vertical Layouts submenu rows and menu separators; it is not presented as a complete open menu screenshot. Enabled controls and granted permission are illustrative render states; Launch at Login is off. Actions are inert closures in the render harness. The layout bar image uses its actual hover drawing and an offscreen native material, so transparency can differ from the live app over a desktop. No interaction or installation behavior has been tested by these images.
 
