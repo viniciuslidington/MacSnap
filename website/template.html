@@ -125,10 +125,7 @@
     <main id="conteudo">
       <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow-badge caption-4">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>{{copy.hero_eyebrow}}</span>
-          </p>
+          <p class="hero-eyebrow caption-3">{{copy.hero_eyebrow}}</p>
           <h1 id="hero-title" class="heading-1 hero-heading">
             {{copy.hero_line_1}}<br />{{copy.hero_line_2}}
           </h1>
@@ -142,12 +139,14 @@
               </svg>
               <span>{{copy.download_for_macos}}</span>
             </a>
+            <a class="button-secondary button-md hero-demo-link" href="#como-funciona">
+              {{copy.hero_secondary}}
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
           </div>
           <ul class="hero-proof caption-2" aria-label="{{copy.hero_eyebrow}}">
             <li>{{copy.hero_proof_os}}</li>
             <li>{{copy.hero_proof_arch}}</li>
-            <li>{{copy.hero_proof_license}}</li>
-            <li>{{copy.hero_proof_swift}}</li>
           </ul>
         </div>
 
@@ -157,7 +156,7 @@
               <div class="workspace-top">
                 <span class="window-dots"><i></i><i></i><i></i></span>
                 <span class="caption-5">{{copy.workspace_bar_title}}</span>
-                <span class="workspace-time mono caption-5">9:41</span>
+                <img class="workspace-app-icon" src="{{asset_prefix}}assets/icon-128.png" width="16" height="16" alt="" />
               </div>
               <div class="workspace-windows">
                 <div class="paper-window">
@@ -292,32 +291,37 @@
             <div class="layout-panel" id="layout-panel">
               <div class="layout-playground" role="group" aria-label="{{copy.explore_the_layout_slots}}">
                 <div class="layout-template" role="group" aria-label="{{copy.halves}}">
-                  <button type="button" aria-label="{{copy.left_half}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.right_half}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.left_half}}" aria-pressed="false" data-layout-frame="0 0 50 100"></button>
+                  <button type="button" aria-label="{{copy.right_half}}" aria-pressed="false" data-layout-frame="50 0 50 100"></button>
                 </div>
                 <div class="layout-template template-thirds" role="group" aria-label="{{copy.thirds}}">
-                  <button type="button" aria-label="{{copy.left_third}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.middle_third}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.right_third}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.left_third}}" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.middle_third}}" aria-pressed="false" data-layout-frame="33.333 0 33.334 100"></button>
+                  <button type="button" aria-label="{{copy.right_third}}" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-left" role="group" aria-label="{{copy.left_two_thirds}}">
-                  <button type="button" aria-label="{{copy.left_two_thirds}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.right_one_third}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.left_two_thirds}}" aria-pressed="false" data-layout-frame="0 0 66.667 100"></button>
+                  <button type="button" aria-label="{{copy.right_one_third}}" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-right" role="group" aria-label="{{copy.right_two_thirds}}">
-                  <button type="button" aria-label="{{copy.left_one_third}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.right_two_thirds}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.left_one_third}}" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="{{copy.right_two_thirds}}" aria-pressed="false" data-layout-frame="33.333 0 66.667 100"></button>
                 </div>
                 <div class="layout-template template-quarters" role="group" aria-label="{{copy.quarters}}">
-                  <button type="button" aria-label="{{copy.top_left_quarter}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.top_right_quarter}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.bottom_left_quarter}}" aria-pressed="false"></button>
-                  <button type="button" aria-label="{{copy.bottom_right_quarter}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.top_left_quarter}}" aria-pressed="false" data-layout-frame="0 0 50 50"></button>
+                  <button type="button" aria-label="{{copy.top_right_quarter}}" aria-pressed="false" data-layout-frame="50 0 50 50"></button>
+                  <button type="button" aria-label="{{copy.bottom_left_quarter}}" aria-pressed="false" data-layout-frame="0 50 50 50"></button>
+                  <button type="button" aria-label="{{copy.bottom_right_quarter}}" aria-pressed="false" data-layout-frame="50 50 50 50"></button>
                 </div>
                 <div class="layout-template template-max" role="group" aria-label="{{copy.maximize}}">
-                  <button type="button" aria-label="{{copy.maximized_window}}" aria-pressed="false"></button>
+                  <button type="button" aria-label="{{copy.maximized_window}}" aria-pressed="false" data-layout-frame="0 0 100 100"></button>
                 </div>
               </div>
+            </div>
+          </div>
+          <div class="layout-result" aria-hidden="true" data-layout-result>
+            <div class="layout-result-screen">
+              <div class="layout-result-window"><span></span><i></i><i></i></div>
             </div>
           </div>
           <figcaption class="caption-2" data-layout-caption aria-live="polite">
@@ -457,6 +461,14 @@
               <p class="body-6">{{copy.allow_accessibility_body}}</p>
             </li>
           </ol>
+
+          <aside class="update-note" aria-labelledby="update-note-title">
+            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
+            <div>
+              <h3 id="update-note-title" class="title-2">{{copy.update_note_title}}</h3>
+              <p class="body-6">{{copy.update_note_body}}</p>
+            </div>
+          </aside>
 
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
             <div class="native-tiling-copy">

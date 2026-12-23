@@ -36,7 +36,7 @@
       crossorigin
     />
     <link rel="stylesheet" href="styles.css" />
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why did I build MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "After working on other operating systems, I wanted Windows 11 style snap layouts and paired split resizing on macOS. Existing tools kept those features behind paid upgrades, so I built a native, free, open source alternative in Swift."}}, {"@type": "Question", "name": "How does MacSnap differ from macOS built in window tiling?", "acceptedAnswer": {"@type": "Answer", "text": "macOS offers built in halves, quarters, and basic tiling arrangements. MacSnap adds a hover triggered top layout bar with six landscape templates (including thirds and 2/3 splits), dedicated top, middle, and bottom thirds on portrait displays, and an interactive divider that resizes paired windows together."}}, {"@type": "Question", "name": "Which Macs and macOS versions are supported?", "acceptedAnswer": {"@type": "Answer", "text": "The universal package runs natively on both Apple silicon and Intel Macs running macOS 13 (Ventura) or later. Snapping behavior can vary slightly depending on each app's window constraints."}}, {"@type": "Question", "name": "Is MacSnap free and private?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. MacSnap is completely free, collects no analytics or telemetry, and makes no background tracking calls. The entire codebase is open source under the MIT license."}}, {"@type": "Question", "name": "Why does MacSnap need Accessibility access?", "acceptedAnswer": {"@type": "Answer", "text": "macOS requires Accessibility permission so MacSnap can inspect window frames, move windows, and resize them across other applications. You can grant or revoke access anytime in System Settings."}}, {"@type": "Question", "name": "How do I update MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Download the latest release, quit MacSnap from the menu bar, and replace the copy in Applications. The download buttons on this page always link to the latest public release."}}, {"@type": "Question", "name": "What if an app window will not fit a layout?", "acceptedAnswer": {"@type": "Answer", "text": "Some applications enforce minimum window widths or heights, or restrict programmatic resizing. If something behaves unexpectedly, open an issue on GitHub with your macOS version, the app name, and steps to reproduce without personal data."}}, {"@type": "Question", "name": "How do I uninstall MacSnap cleanly?", "acceptedAnswer": {"@type": "Answer", "text": "Quit MacSnap, drag MacSnap.app from Applications to the Trash, and remove it from System Settings Accessibility and Login Items. Newer packaged builds also include an Uninstall MacSnap option directly in the menu bar."}}]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Why did I build MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "After working on other operating systems, I wanted Windows 11 style snap layouts and paired split resizing on macOS. Existing tools kept those features behind paid upgrades, so I built a native, free, open source alternative in Swift."}}, {"@type": "Question", "name": "How does MacSnap differ from macOS built in window tiling?", "acceptedAnswer": {"@type": "Answer", "text": "macOS offers built in halves, quarters, and basic tiling arrangements. MacSnap adds a hover triggered top layout bar with six landscape templates (including thirds and 2/3 splits), dedicated top, middle, and bottom thirds on portrait displays, and an interactive divider that resizes paired windows together."}}, {"@type": "Question", "name": "Which Macs and macOS versions are supported?", "acceptedAnswer": {"@type": "Answer", "text": "The universal package runs natively on both Apple silicon and Intel Macs running macOS 13 (Ventura) or later. Snapping behavior can vary slightly depending on each app's window constraints."}}, {"@type": "Question", "name": "Is MacSnap free and private?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. MacSnap is completely free, collects no analytics or telemetry, and makes no background tracking calls. The entire codebase is open source under the MIT license."}}, {"@type": "Question", "name": "Why does MacSnap need Accessibility access?", "acceptedAnswer": {"@type": "Answer", "text": "macOS requires Accessibility permission so MacSnap can inspect window frames, move windows, and resize them across other applications. You can grant or revoke access anytime in System Settings."}}, {"@type": "Question", "name": "How do I update MacSnap?", "acceptedAnswer": {"@type": "Answer", "text": "Choose Check for Updates in the MacSnap menu. Sparkle downloads and installs the signed update. The stable signing identity is designed to keep your existing Accessibility permission. You can also download the latest release from GitHub."}}, {"@type": "Question", "name": "What if an app window will not fit a layout?", "acceptedAnswer": {"@type": "Answer", "text": "Some applications enforce minimum window widths or heights, or restrict programmatic resizing. If something behaves unexpectedly, open an issue on GitHub with your macOS version, the app name, and steps to reproduce without personal data."}}, {"@type": "Question", "name": "How do I uninstall MacSnap cleanly?", "acceptedAnswer": {"@type": "Answer", "text": "Choose Uninstall MacSnap from the menu bar and confirm the cleanup. The uninstaller removes the app and clears its settings, login entry and app-specific Accessibility authorization where macOS permits."}}]}</script>
     <script type="application/json" id="site-copy">{"copySuccess": "Command copied. You can review the script on GitHub before running it.", "copyFailure": "Could not copy the command. Select the text and copy it manually.", "copied": "Copied", "showLayouts": "Show snap layouts", "hideLayouts": "Collapse snap layouts", "layoutSelected": "{label}. Illustrative layout demo.", "splitValue": "{first}% for editor, {second}% for docs"}</script>
     <script src="script.js" defer></script>
   </head>
@@ -126,15 +126,12 @@
     <main id="conteudo">
       <section class="hero wrap" id="inicio" aria-labelledby="hero-title">
         <div class="hero-copy">
-          <p class="eyebrow-badge caption-4">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span>Native Swift utility for macOS 13 and later</span>
-          </p>
+          <p class="hero-eyebrow caption-3">Free &amp; open source for Mac</p>
           <h1 id="hero-title" class="heading-1 hero-heading">
-            Snap windows in place.<br />Resize pairs together.
+            Every window,<br />in its place.
           </h1>
           <p class="body-3 hero-subheadline">
-            A free, native Swift window manager for macOS. Pick from six landscape or five portrait layouts, snap to screen edges, and balance two windows with one divider.
+            Snap windows into precise layouts in one move. Resize two side-by-side windows with a single divider. Built natively for macOS.
           </p>
           <div class="hero-actions">
             <a class="button button-md" href="#instalar" data-install-link>
@@ -143,12 +140,14 @@
               </svg>
               <span>Download for macOS</span>
             </a>
+            <a class="button-secondary button-md hero-demo-link" href="#como-funciona">
+              Explore layouts
+              <svg class="icon-sm" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </a>
           </div>
-          <ul class="hero-proof caption-2" aria-label="Native Swift utility for macOS 13 and later">
+          <ul class="hero-proof caption-2" aria-label="Free &amp; open source for Mac">
             <li>macOS 13+</li>
-            <li>Apple silicon and Intel</li>
-            <li>Free under MIT license</li>
-            <li>100% Swift</li>
+            <li>Apple silicon &amp; Intel</li>
           </ul>
         </div>
 
@@ -158,7 +157,7 @@
               <div class="workspace-top">
                 <span class="window-dots"><i></i><i></i><i></i></span>
                 <span class="caption-5">Workspace</span>
-                <span class="workspace-time mono caption-5">9:41</span>
+                <img class="workspace-app-icon" src="assets/icon-128.png" width="16" height="16" alt="" />
               </div>
               <div class="workspace-windows">
                 <div class="paper-window">
@@ -200,7 +199,7 @@
             </div>
           </div>
           <figcaption id="hero-caption" class="caption-4">
-            Native AppKit menu render shown alongside an illustrative split workspace.
+            MacSnap’s native controls alongside an illustrative split workspace.
           </figcaption>
         </figure>
       </section>
@@ -208,8 +207,8 @@
       <section class="benefits-section wrap section-space reveal-section" id="beneficios" aria-labelledby="benefits-title">
         <div class="section-header">
           <p class="eyebrow caption-3">Why MacSnap</p>
-          <h2 id="benefits-title" class="heading-3">Built for fast, predictable window layouts</h2>
-          <p class="body-3 section-lead">Arrange side by side apps or tall portrait stacks in one motion, without paid upgrades or background bloat.</p>
+          <h2 id="benefits-title" class="heading-3">More room for your workflow.</h2>
+          <p class="body-3 section-lead">Arrange your windows the way you work, with a lightweight menu bar utility.</p>
         </div>
 
         <div class="benefits-grid">
@@ -258,10 +257,10 @@
       <section class="layouts-section wrap section-space reveal-section" id="como-funciona" aria-labelledby="layouts-title">
         <div class="section-header-split">
           <div>
-            <p class="eyebrow caption-3">01 / Top snap bar</p>
+            <p class="eyebrow caption-3">Snap layouts</p>
             <h2 id="layouts-title" class="heading-3">One screen, six exact arrangements</h2>
           </div>
-          <p class="body-3 section-lead">Drag a window toward the top edge to summon the translucent layout pill. Hover to expand and drop into any slot.</p>
+          <p class="body-3 section-lead">Drag a window toward the top edge to summon the native layout bar. Hover to expand and drop into a slot. On macOS 26+, the floating controls use native Liquid Glass.</p>
         </div>
 
         <figure class="layouts-capture">
@@ -293,32 +292,37 @@
             <div class="layout-panel" id="layout-panel">
               <div class="layout-playground" role="group" aria-label="Explore the layout slots">
                 <div class="layout-template" role="group" aria-label="Halves">
-                  <button type="button" aria-label="Left half" aria-pressed="false"></button>
-                  <button type="button" aria-label="Right half" aria-pressed="false"></button>
+                  <button type="button" aria-label="Left half" aria-pressed="false" data-layout-frame="0 0 50 100"></button>
+                  <button type="button" aria-label="Right half" aria-pressed="false" data-layout-frame="50 0 50 100"></button>
                 </div>
                 <div class="layout-template template-thirds" role="group" aria-label="Thirds">
-                  <button type="button" aria-label="Left third" aria-pressed="false"></button>
-                  <button type="button" aria-label="Middle third" aria-pressed="false"></button>
-                  <button type="button" aria-label="Right third" aria-pressed="false"></button>
+                  <button type="button" aria-label="Left third" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="Middle third" aria-pressed="false" data-layout-frame="33.333 0 33.334 100"></button>
+                  <button type="button" aria-label="Right third" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-left" role="group" aria-label="Left two thirds">
-                  <button type="button" aria-label="Left two thirds" aria-pressed="false"></button>
-                  <button type="button" aria-label="Right one third" aria-pressed="false"></button>
+                  <button type="button" aria-label="Left two thirds" aria-pressed="false" data-layout-frame="0 0 66.667 100"></button>
+                  <button type="button" aria-label="Right one third" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-right" role="group" aria-label="Right two thirds">
-                  <button type="button" aria-label="Left one third" aria-pressed="false"></button>
-                  <button type="button" aria-label="Right two thirds" aria-pressed="false"></button>
+                  <button type="button" aria-label="Left one third" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="Right two thirds" aria-pressed="false" data-layout-frame="33.333 0 66.667 100"></button>
                 </div>
                 <div class="layout-template template-quarters" role="group" aria-label="Quarters">
-                  <button type="button" aria-label="Top left quarter" aria-pressed="false"></button>
-                  <button type="button" aria-label="Top right quarter" aria-pressed="false"></button>
-                  <button type="button" aria-label="Bottom left quarter" aria-pressed="false"></button>
-                  <button type="button" aria-label="Bottom right quarter" aria-pressed="false"></button>
+                  <button type="button" aria-label="Top left quarter" aria-pressed="false" data-layout-frame="0 0 50 50"></button>
+                  <button type="button" aria-label="Top right quarter" aria-pressed="false" data-layout-frame="50 0 50 50"></button>
+                  <button type="button" aria-label="Bottom left quarter" aria-pressed="false" data-layout-frame="0 50 50 50"></button>
+                  <button type="button" aria-label="Bottom right quarter" aria-pressed="false" data-layout-frame="50 50 50 50"></button>
                 </div>
                 <div class="layout-template template-max" role="group" aria-label="Maximize">
-                  <button type="button" aria-label="Maximized window" aria-pressed="false"></button>
+                  <button type="button" aria-label="Maximized window" aria-pressed="false" data-layout-frame="0 0 100 100"></button>
                 </div>
               </div>
+            </div>
+          </div>
+          <div class="layout-result" aria-hidden="true" data-layout-result>
+            <div class="layout-result-screen">
+              <div class="layout-result-window"><span></span><i></i><i></i></div>
             </div>
           </div>
           <figcaption class="caption-2" data-layout-caption aria-live="polite">
@@ -350,7 +354,7 @@
       <section class="paired-section section-space reveal-section" aria-labelledby="paired-title">
         <div class="wrap paired-grid">
           <div class="paired-copy">
-            <p class="eyebrow caption-3">02 / Paired divider</p>
+            <p class="eyebrow caption-3">Paired resizing</p>
             <h2 id="paired-title" class="heading-3">Resize one window. The other follows.</h2>
             <p class="body-3">When two windows sit side by side or stacked, a subtle divider appears on hover. Drag to adjust the split and release to apply both frames at once.</p>
             <p class="body-5 paired-detail">Magnetic detents lock cleanly at 50/50, 33/67, and 67/33.</p>
@@ -405,7 +409,7 @@
             </div>
           </div>
           <div class="screens-copy">
-            <p class="eyebrow caption-3">03 / Multi monitor support</p>
+            <p class="eyebrow caption-3">Portrait displays</p>
             <h2 id="screens-title" class="heading-3">Vertical screens get room for three</h2>
             <p class="body-3">macOS includes half screen and quarter screen tiling. To use the full height of a portrait monitor, MacSnap adds explicit vertical thirds: top, middle, and bottom.</p>
             <p class="body-3">Place your editor at the top, browser in the middle, and notes at the bottom. Each connected display keeps its own layouts and paired divider independently.</p>
@@ -423,8 +427,8 @@
           <div class="section-header-split install-header">
             <div>
               <p class="eyebrow caption-3">How to install</p>
-              <h2 id="install-title" class="heading-3">Install MacSnap. Know what to expect.</h2>
-              <p class="body-3 section-lead">Choose the direct download or Terminal. Both install the same universal app, and both need your permission to manage windows.</p>
+              <h2 id="install-title" class="heading-3">Get started in minutes.</h2>
+              <p class="body-3 section-lead">Download the universal app, move it to Applications, and grant permission to manage windows.</p>
             </div>
             <a class="button button-md" href="https://github.com/viniciuslidington/MacSnap/releases/latest/download/MacSnap.app.zip" data-release-download>
               <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
@@ -434,7 +438,7 @@
             </a>
           </div>
 
-          <p class="install-route-label caption-3">01 / Direct download (recommended)</p>
+          <p class="install-route-label caption-3">Direct download · Recommended</p>
 
           <ol class="install-steps">
             <li class="step-card">
@@ -458,6 +462,14 @@
               <p class="body-6">Open System Settings → Privacy &amp; Security → Accessibility and enable MacSnap so it can move and resize windows. This permission is required with either installation method.</p>
             </li>
           </ol>
+
+          <aside class="update-note" aria-labelledby="update-note-title">
+            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
+            <div>
+              <h3 id="update-note-title" class="title-2">Built-in updates</h3>
+              <p class="body-6">Check for Updates in the MacSnap menu installs new releases through Sparkle. The permanent signing certificate is designed to preserve Accessibility access across updates. Upgrading from an older ad-hoc signed build may require granting access once again.</p>
+            </div>
+          </aside>
 
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
             <div class="native-tiling-copy">
@@ -498,13 +510,13 @@
             </figure>
             <div class="installation-explanation">
               <h3 id="install-note-title" class="title-2">Why does macOS show this warning?</h3>
-              <p class="body-6">MacSnap is distributed without a Developer ID certificate or Apple notarization. This warning means Apple could not verify the app; it does not mean malware was detected.</p>
+              <p class="body-6">MacSnap uses a permanent self-signed certificate. Apple has not notarized the app, so macOS may ask you to approve the first launch.</p>
               <p class="body-6">
                 Apple&#x27;s standard Developer Program membership costs US$99 per year, with regional pricing. This independent project currently distributes without that membership, and MacSnap remains free and open source.
                 <a href="https://developer.apple.com/programs/enroll/">See Apple&#x27;s membership details</a>.
               </p>
               <p class="body-6">
-                Open source means you can inspect the code, not that Apple reviewed it or guaranteed safety. Check the release source before allowing the app.
+                The source, release workflow and checksums are public. Verify the release source before allowing the app.
                 <a href="https://github.com/viniciuslidington/MacSnap">View the source code</a> ·
                 <a href="https://support.apple.com/en-us/102445">Apple&#x27;s official guidance</a>
               </p>
@@ -524,7 +536,7 @@
                 </svg>
               </span>
               <span class="terminal-summary-text">
-                <span class="title-3">02 / Terminal for experienced users</span>
+                <span class="title-3">Terminal installation</span>
                 <span class="caption-2 terminal-subtitle">Review the script, then copy the command.</span>
               </span>
               <span class="terminal-chevron" aria-hidden="true">
@@ -547,7 +559,7 @@
                 </button>
               </div>
               <p class="copy-status caption-2" role="status" aria-live="polite"></p>
-              <p class="body-6">After installation, look for MacSnap in the menu bar. If snapping stops after an update, remove the old MacSnap entry in Accessibility and add /Applications/MacSnap.app again.</p>
+              <p class="body-6">Look for MacSnap in the menu bar after installation. To check for new releases, choose Check for Updates. If Accessibility is unavailable, use the recovery instructions in the app.</p>
             </div>
           </details>
         </div>
@@ -670,8 +682,8 @@
               </svg>
             </summary>
             <p class="body-6">
-              Download the
-              <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">latest release</a>, quit MacSnap from the menu bar, and replace the copy in Applications. The download buttons on this page always link to the latest public release.
+              Choose Check for Updates in the MacSnap menu. Sparkle downloads and installs the signed update. The stable signing identity is designed to keep your existing Accessibility permission. You can also download the
+              <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">latest release</a> from GitHub.
             </p>
           </details>
 
@@ -696,7 +708,7 @@
                 <path d="M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z" fill="currentColor" stroke="none" />
               </svg>
             </summary>
-            <p class="body-6">Quit MacSnap, drag MacSnap.app from Applications to the Trash, and remove it from System Settings Accessibility and Login Items. Newer packaged builds also include an Uninstall MacSnap option directly in the menu bar.</p>
+            <p class="body-6">Choose Uninstall MacSnap from the menu bar and confirm the cleanup. The uninstaller removes the app and clears its settings, login entry and app-specific Accessibility authorization where macOS permits.</p>
           </details>
         </div>
       </section>
@@ -704,7 +716,7 @@
       <section class="closing-section wrap reveal-section" id="baixar" aria-labelledby="closing-title">
         <div class="closing-card">
           <p class="eyebrow caption-3">Free and open source</p>
-          <h2 id="closing-title" class="heading-2">Make room for what matters.</h2>
+          <h2 id="closing-title" class="heading-2">Give every window its place.</h2>
           <p class="body-3 closing-subtitle">Download MacSnap free under the MIT license. Built in native Swift for macOS 13 and later.</p>
           <a class="button button-md" href="#instalar" data-install-link>
             <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">

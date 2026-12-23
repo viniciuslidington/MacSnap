@@ -28,6 +28,8 @@ const mobileMenu = document.querySelector("[data-mobile-menu]");
 if (menuToggle && mobileMenu) {
   let menuOpen = false;
   let closeTimer = 0;
+  const pageContent = document.querySelectorAll("main, .site-footer");
+  mobileMenu.inert = true;
 
   const setMenuOpen = (open, { restoreFocus = false } = {}) => {
     if (menuOpen === open) return;
@@ -39,6 +41,11 @@ if (menuToggle && mobileMenu) {
       open ? menuToggle.dataset.closeLabel : menuToggle.dataset.openLabel,
     );
     document.body.classList.toggle("menu-open", open);
+    if (!open && (restoreFocus || mobileMenu.contains(document.activeElement))) {
+      menuToggle.focus({ preventScroll: true });
+    }
+    mobileMenu.inert = !open;
+    pageContent.forEach((element) => { element.inert = open; });
     mobileMenu.setAttribute("aria-hidden", String(!open));
 
     if (open) {
@@ -51,7 +58,6 @@ if (menuToggle && mobileMenu) {
       closeTimer = setTimeout(() => {
         if (!menuOpen) mobileMenu.hidden = true;
       }, 500);
-      if (restoreFocus) menuToggle.focus({ preventScroll: true });
     }
   };
 
@@ -304,11 +310,33 @@ function onceInView(element, play) {
 }
 
 const layoutDemo = document.querySelector("[data-layout-demo]");
+const layoutResult = document.querySelector("[data-layout-result]");
+const layoutCaption = document.querySelector("[data-layout-caption]");
+function previewLayout(slot, describe = false) {
+  if (!slot || !layoutResult) return;
+  const [x, y, width, height] = slot.dataset.layoutFrame.split(" ");
+  layoutResult.style.setProperty("--preview-x", `${x}%`);
+  layoutResult.style.setProperty("--preview-y", `${y}%`);
+  layoutResult.style.setProperty("--preview-width", `${width}%`);
+  layoutResult.style.setProperty("--preview-height", `${height}%`);
+  if (describe) {
+    layoutCaption.textContent = formatCopy(copy.layoutSelected, {
+      label: slot.getAttribute("aria-label"),
+    });
+  }
+}
+
 if (layoutDemo) {
   const trigger = layoutDemo.querySelector(".layout-trigger");
   const panel = layoutDemo.querySelector(".layout-panel");
   const slots = [...layoutDemo.querySelectorAll(".layout-template button")];
-  let pointerInside = false;
+  const initialCaption = layoutCaption.textContent.trim();
+  const selectedSlot = () => slots.find((slot) => slot.getAttribute("aria-pressed") === "true");
+  const restorePreview = () => {
+    const selection = selectedSlot();
+    previewLayout(selection ?? slots[0], !!selection);
+    if (!selection) layoutCaption.textContent = initialCaption;
+  };
   let userControlled = false;
   let isOpen = null;
   let cancelIntro = () => {};
@@ -333,57 +361,38 @@ if (layoutDemo) {
   };
   layoutDemo.classList.add("is-enhanced");
   trigger.hidden = false;
-  setOpen(false);
+  setOpen(true);
   cancelIntro = onceInView(layoutDemo, (finish) => {
     const timers = [];
     const highlight = (index) => {
       slots.forEach((slot, i) =>
         slot.classList.toggle("is-demo-active", i === index),
       );
+      previewLayout(slots[index] ?? selectedSlot() ?? slots[0]);
     };
-    timers.push(setTimeout(() => setOpen(true), 350));
     [0, 3, 10].forEach((index, step) => {
       timers.push(setTimeout(() => highlight(index), 950 + step * 600));
     });
     timers.push(
       setTimeout(() => {
         highlight(-1);
-        setOpen(false);
         finish();
       }, 3200),
     );
     return () => {
       timers.forEach(clearTimeout);
       highlight(-1);
-      if (!userControlled) setOpen(false);
     };
   });
   layoutDemo.addEventListener("pointerenter", (event) => {
-    if (event.pointerType !== "mouse") return;
-    pointerInside = true;
-    if (userControlled) setOpen(true);
+    if (event.pointerType === "mouse") takeOver();
   });
-  layoutDemo.addEventListener("pointermove", (event) => {
-    if (event.pointerType !== "mouse" || event.buttons) return;
-    takeOver();
-    setOpen(true);
-  });
-  layoutDemo.addEventListener("pointerleave", (event) => {
-    if (event.pointerType !== "mouse") return;
-    pointerInside = false;
-    const keyboardFocus =
-      layoutDemo.contains(document.activeElement) &&
-      document.activeElement.matches(":focus-visible");
-    if (!keyboardFocus) setOpen(false);
-  });
-  layoutDemo.addEventListener("focusin", (event) => {
-    takeOver();
-    if (event.target !== trigger) setOpen(true);
-  });
+  layoutDemo.addEventListener("pointerleave", restorePreview);
+  layoutDemo.addEventListener("focus", takeOver, true);
   layoutDemo.addEventListener("focusout", (event) => {
-    if (!layoutDemo.contains(event.relatedTarget) && !pointerInside)
-      setOpen(false);
+    if (!layoutDemo.contains(event.relatedTarget)) restorePreview();
   });
+  layoutDemo.addEventListener("pointerdown", takeOver);
   trigger.addEventListener("click", () => {
     const open = trigger.getAttribute("aria-expanded") === "true";
     takeOver();
@@ -396,21 +405,17 @@ if (layoutDemo) {
     setOpen(false);
     trigger.focus({ preventScroll: true });
   });
-  document.addEventListener("pointerdown", (event) => {
-    if (!layoutDemo.contains(event.target)) setOpen(false);
-  });
 }
 
 const layoutButtons = document.querySelectorAll(".layout-playground button");
-const layoutCaption = document.querySelector("[data-layout-caption]");
 for (const button of layoutButtons) {
+  button.addEventListener("pointerenter", () => previewLayout(button, true));
+  button.addEventListener("focus", () => previewLayout(button, true));
   button.addEventListener("click", () => {
     for (const other of layoutButtons)
       other.setAttribute("aria-pressed", "false");
     button.setAttribute("aria-pressed", "true");
-    layoutCaption.textContent = formatCopy(copy.layoutSelected, {
-      label: button.getAttribute("aria-label"),
-    });
+    previewLayout(button, true);
   });
 }
 
