@@ -11,9 +11,9 @@ ROOT = Path(__file__).resolve().parent.parent
 RENDERER = r'''
 import QuartzCore
 @MainActor
-func renderWebsiteMenu(to path: String, version: String) throws {
+func renderWebsiteMenu(to path: String, version: String, dark: Bool) throws {
     _ = NSApplication.shared
-    let appearance = NSAppearance(named: .aqua)!
+    let appearance = NSAppearance(named: dark ? .darkAqua : .aqua)!
     let width: CGFloat = 310
     NSApplication.shared.appearance = appearance
     var sections: [NSView] = []
@@ -38,7 +38,7 @@ func renderWebsiteMenu(to path: String, version: String) throws {
     container.wantsLayer = true
     container.layer?.cornerRadius = 14
     container.layer?.masksToBounds = true
-    container.layer?.backgroundColor = NSColor(calibratedWhite: 0.96, alpha: 1).cgColor
+    container.layer?.backgroundColor = NSColor(calibratedWhite: dark ? 0.15 : 0.96, alpha: 1).cgColor
     var y = height - gap
     for section in sections {
         y -= section.frame.height
@@ -68,6 +68,7 @@ func renderWebsiteMenu(to path: String, version: String) throws {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT / 'site/assets/menu-native.png')
+    parser.add_argument('--appearance', choices=('dark', 'light'), default='dark')
     args = parser.parse_args()
     subprocess.run(['swift', 'build'], cwd=ROOT, check=True)
     binary_dir = Path(subprocess.check_output(['swift', 'build', '--show-bin-path'], cwd=ROOT, text=True).strip())
@@ -80,7 +81,7 @@ def main():
         menu = stage / 'MenuBarController.swift'
         menu.write_text(source.read_text() + '\n' + RENDERER)
         entry = stage / 'main.swift'
-        entry.write_text('import AppKit\ntry renderWebsiteMenu(to: CommandLine.arguments[1], version: CommandLine.arguments[2])\n')
+        entry.write_text('import AppKit\ntry renderWebsiteMenu(to: CommandLine.arguments[1], version: CommandLine.arguments[2], dark: CommandLine.arguments[3] == "dark")\n')
         sources = sorted(path for path in (ROOT / 'Sources/MacSnap').rglob('*.swift')
                          if path != source and path.name != 'main.swift')
         executable = stage / 'render-menu'
@@ -89,7 +90,7 @@ def main():
                         '-Xlinker', '-rpath', '-Xlinker', str(binary_dir),
                         *map(str, sources), str(menu), str(entry),
                         str(binary_dir / 'MacSnapUninstallation.o'), '-o', str(executable)], cwd=ROOT, check=True)
-        subprocess.run([str(executable), str(output), 'MacSnap v' + info['CFBundleShortVersionString']], cwd=ROOT, check=True)
+        subprocess.run([str(executable), str(output), 'MacSnap v' + info['CFBundleShortVersionString'], args.appearance], cwd=ROOT, check=True)
 
 
 if __name__ == '__main__':

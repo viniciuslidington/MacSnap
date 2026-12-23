@@ -4,7 +4,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fafafa" />
+    <meta name="theme-color" content="#10141c" />
     <title>MacSnap: Snap layouts and paired window resizing for macOS</title>
     <meta name="description" content="A free, open source native Swift window manager for macOS. Snap windows into six landscape or five portrait layouts and resize paired windows together with one divider." />
     <link rel="canonical" href="https://viniciuslidington.github.io/MacSnap/" />
@@ -292,7 +292,7 @@
             <div class="layout-panel" id="layout-panel">
               <div class="layout-playground" role="group" aria-label="Explore the layout slots">
                 <div class="layout-template" role="group" aria-label="Halves">
-                  <button type="button" aria-label="Left half" aria-pressed="false" data-layout-frame="0 0 50 100"></button>
+                  <button type="button" aria-label="Left half" aria-pressed="true" data-layout-frame="0 0 50 100"></button>
                   <button type="button" aria-label="Right half" aria-pressed="false" data-layout-frame="50 0 50 100"></button>
                 </div>
                 <div class="layout-template template-thirds" role="group" aria-label="Thirds">
@@ -375,8 +375,8 @@
                   role="slider"
                   aria-label="Adjust the split between the windows"
                   aria-orientation="horizontal"
-                  aria-valuemin="40"
-                  aria-valuemax="70"
+                  aria-valuemin="33"
+                  aria-valuemax="67"
                   aria-valuenow="65"
                   aria-describedby="pair-demo-hint"
                   hidden
