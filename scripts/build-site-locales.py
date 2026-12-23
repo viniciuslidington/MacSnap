@@ -38,7 +38,9 @@ def render_all(release_tag=None):
         installer = data["installer"]["dmg" if release_tag else "zip"]
         download_url = (f"https://github.com/viniciuslidington/MacSnap/releases/download/{release_tag}/MacSnap.dmg"
                         if release_tag else "https://github.com/viniciuslidington/MacSnap/releases/latest/download/MacSnap.app.zip")
-        data = dict(data, installer=installer, download_url=download_url, canonical=PRODUCTION + route,
+        data = dict(data, installer=installer, download_url=download_url,
+                    release_url=f"https://github.com/viniciuslidington/MacSnap/releases/tag/{release_tag}" if release_tag else "https://github.com/viniciuslidington/MacSnap/releases/latest",
+                    canonical=PRODUCTION + route,
                     asset_prefix="../" if route else "",
                     alternate_og_locale="pt_BR" if lang == "en" else "en_US",
                     social_image=PRODUCTION + "assets/social-preview" + ("-pt" if route else "") + ".png",

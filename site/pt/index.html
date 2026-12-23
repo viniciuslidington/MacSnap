@@ -72,13 +72,13 @@
 
           <a
             class="button button-sm header-download"
-            aria-label="Baixar para macOS"
+            aria-label="Baixar e instalar"
             href="#instalar" data-install-link
           >
             <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
               <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
             </svg>
-            <span class="header-download-label">Baixar</span>
+            <span class="header-download-label">Instalar</span>
           </a>
 
           <button
@@ -117,7 +117,7 @@
             <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
               <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
             </svg>
-            <span>Baixar para macOS</span>
+            <span>Baixar e instalar</span>
           </a>
         </div>
       </div>
@@ -138,7 +138,7 @@
               <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
                 <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
               </svg>
-              <span>Baixar para macOS</span>
+              <span>Baixar e instalar</span>
             </a>
             <a class="button-secondary button-md hero-demo-link" href="#como-funciona">
               Explorar layouts
@@ -265,7 +265,7 @@
 
         <figure class="layouts-capture">
           <div class="layout-label caption-4">
-            <span>Demonstração interativa dos layouts</span>
+            <span class="interactive-instruction">Selecione uma área do layout para visualizar a posição da janela.</span><noscript>Ilustração estática de uma janela na metade esquerda.</noscript>
           </div>
           <div class="layout-stage" data-layout-demo>
             <div class="layout-backdrop" aria-hidden="true">
@@ -292,30 +292,30 @@
             <div class="layout-panel" id="layout-panel">
               <div class="layout-playground" role="group" aria-label="Explore as posições dos layouts">
                 <div class="layout-template" role="group" aria-label="Metades">
-                  <button type="button" aria-label="Metade esquerda" aria-pressed="true" data-layout-frame="0 0 50 100"></button>
-                  <button type="button" aria-label="Metade direita" aria-pressed="false" data-layout-frame="50 0 50 100"></button>
+                  <button type="button" aria-label="Metade esquerda" aria-pressed="true" disabled data-layout-frame="0 0 50 100"></button>
+                  <button type="button" aria-label="Metade direita" aria-pressed="false" disabled data-layout-frame="50 0 50 100"></button>
                 </div>
                 <div class="layout-template template-thirds" role="group" aria-label="Terços">
-                  <button type="button" aria-label="Terço esquerdo" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
-                  <button type="button" aria-label="Terço central" aria-pressed="false" data-layout-frame="33.333 0 33.334 100"></button>
-                  <button type="button" aria-label="Terço direito" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
+                  <button type="button" aria-label="Terço esquerdo" aria-pressed="false" disabled data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="Terço central" aria-pressed="false" disabled data-layout-frame="33.333 0 33.334 100"></button>
+                  <button type="button" aria-label="Terço direito" aria-pressed="false" disabled data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-left" role="group" aria-label="Dois terços à esquerda">
-                  <button type="button" aria-label="Dois terços à esquerda" aria-pressed="false" data-layout-frame="0 0 66.667 100"></button>
-                  <button type="button" aria-label="Um terço à direita" aria-pressed="false" data-layout-frame="66.667 0 33.333 100"></button>
+                  <button type="button" aria-label="Dois terços à esquerda" aria-pressed="false" disabled data-layout-frame="0 0 66.667 100"></button>
+                  <button type="button" aria-label="Um terço à direita" aria-pressed="false" disabled data-layout-frame="66.667 0 33.333 100"></button>
                 </div>
                 <div class="layout-template template-wide-right" role="group" aria-label="Dois terços à direita">
-                  <button type="button" aria-label="Um terço à esquerda" aria-pressed="false" data-layout-frame="0 0 33.333 100"></button>
-                  <button type="button" aria-label="Dois terços à direita" aria-pressed="false" data-layout-frame="33.333 0 66.667 100"></button>
+                  <button type="button" aria-label="Um terço à esquerda" aria-pressed="false" disabled data-layout-frame="0 0 33.333 100"></button>
+                  <button type="button" aria-label="Dois terços à direita" aria-pressed="false" disabled data-layout-frame="33.333 0 66.667 100"></button>
                 </div>
                 <div class="layout-template template-quarters" role="group" aria-label="Quadrantes">
-                  <button type="button" aria-label="Quadrante superior esquerdo" aria-pressed="false" data-layout-frame="0 0 50 50"></button>
-                  <button type="button" aria-label="Quadrante superior direito" aria-pressed="false" data-layout-frame="50 0 50 50"></button>
-                  <button type="button" aria-label="Quadrante inferior esquerdo" aria-pressed="false" data-layout-frame="0 50 50 50"></button>
-                  <button type="button" aria-label="Quadrante inferior direito" aria-pressed="false" data-layout-frame="50 50 50 50"></button>
+                  <button type="button" aria-label="Quadrante superior esquerdo" aria-pressed="false" disabled data-layout-frame="0 0 50 50"></button>
+                  <button type="button" aria-label="Quadrante superior direito" aria-pressed="false" disabled data-layout-frame="50 0 50 50"></button>
+                  <button type="button" aria-label="Quadrante inferior esquerdo" aria-pressed="false" disabled data-layout-frame="0 50 50 50"></button>
+                  <button type="button" aria-label="Quadrante inferior direito" aria-pressed="false" disabled data-layout-frame="50 50 50 50"></button>
                 </div>
                 <div class="layout-template template-max" role="group" aria-label="Maximizar">
-                  <button type="button" aria-label="Janela maximizada" aria-pressed="false" data-layout-frame="0 0 100 100"></button>
+                  <button type="button" aria-label="Janela maximizada" aria-pressed="false" disabled data-layout-frame="0 0 100 100"></button>
                 </div>
               </div>
             </div>
@@ -430,12 +430,18 @@
               <h2 id="install-title" class="heading-3">Comece em poucos minutos.</h2>
               <p class="body-3 section-lead">Baixe o app universal, mova para Aplicativos e conceda a permissão para gerenciar janelas.</p>
             </div>
+            <div class="install-actions">
             <a class="button button-md" href="https://github.com/viniciuslidington/MacSnap/releases/latest/download/MacSnap.app.zip" data-release-download>
               <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
                 <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
               </svg>
               <span>Baixar ZIP</span>
             </a>
+              <p class="caption-2 release-fallback">
+            O download não começou?
+            <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">Abrir a release mais recente no GitHub</a>
+          </p>
+            </div>
           </div>
 
           <p class="install-route-label caption-3">Download direto · Recomendado</p>
@@ -454,7 +460,10 @@
             <li class="step-card">
               <span class="step-number mono caption-3">03</span>
               <h3 class="title-2">Confira o aviso do macOS</h3>
+              <p class="body-6">O MacSnap usa um certificado próprio permanente. Como o app ainda não é notarizado pela Apple, o macOS pode solicitar sua aprovação na primeira abertura.</p>
+              <p class="body-6">O código-fonte, o processo de release e as somas de verificação são públicos. Confira a origem da release antes de autorizar o app. <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">Confira a release e os checksums</a> · <a href="https://support.apple.com/pt-br/102445">Orientação oficial da Apple</a></p>
               <p class="body-6">Se o macOS disser que não pode verificar o MacSnap, clique em Concluído (Done). Em Ajustes do Sistema → Privacidade e Segurança, role até Segurança, escolha Abrir Mesmo Assim para o MacSnap e confirme em Abrir apenas se confiar na origem do download.</p>
+              <a class="caption-2" href="#install-note-title">Por que o macOS mostra este aviso?</a>
             </li>
             <li class="step-card">
               <span class="step-number mono caption-3">04</span>
@@ -463,17 +472,10 @@
             </li>
           </ol>
 
-          <aside class="update-note" aria-labelledby="update-note-title">
-            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
-            <div>
-              <h3 id="update-note-title" class="title-2">Atualizações pelo próprio MacSnap</h3>
-              <p class="body-6">Use Check for Updates no menu do MacSnap para instalar novas versões pelo Sparkle. O certificado permanente foi projetado para preservar o acesso de Acessibilidade entre atualizações. Ao migrar de uma versão antiga com assinatura ad hoc, pode ser necessário autorizar uma última vez.</p>
-            </div>
-          </aside>
-
           <aside class="native-tiling-note" aria-labelledby="native-tiling-title">
             <div class="native-tiling-copy">
-              <h3 id="native-tiling-title" class="title-2">Deixe o encaixe de janelas com o MacSnap</h3>
+              <span class="step-number mono caption-3">05</span>
+              <h3 id="native-tiling-title" class="title-2">Configure o encaixe nativo no macOS 15+</h3>
               <p class="body-6">No macOS Sequoia 15 ou posterior, desative os gestos nativos de mosaico antes de usar o MacSnap. Abra Ajustes do Sistema → Mesa e Dock → Janelas e desative:</p>
               <ul class="native-tiling-list body-6">
                 <li>Arrastar janelas para a borda esquerda ou direita da tela para organizar em mosaico.</li>
@@ -495,6 +497,14 @@
               />
               <figcaption class="caption-4">Referência visual: desative as três primeiras opções descritas acima. Os nomes podem variar conforme a versão do macOS.</figcaption>
             </figure>
+          </aside>
+
+          <aside class="update-note" aria-labelledby="update-note-title">
+            <span class="update-note-icon" aria-hidden="true"><svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7v5h-5M4 17v-5h5M6 8a7 7 0 0 1 12-2l2 3M18 16a7 7 0 0 1-12 2l-2-3" /></svg></span>
+            <div>
+              <h3 id="update-note-title" class="title-2">Atualizações pelo próprio MacSnap</h3>
+              <p class="body-6">Use Check for Updates no menu do MacSnap para instalar novas versões pelo Sparkle. O certificado permanente foi projetado para preservar o acesso de Acessibilidade entre atualizações. Ao migrar de uma versão antiga com assinatura ad hoc, pode ser necessário autorizar uma última vez.</p>
+            </div>
           </aside>
 
           <aside class="installation-note" aria-labelledby="install-note-title">
@@ -522,11 +532,6 @@
               </p>
             </div>
           </aside>
-
-          <p class="caption-2 release-fallback">
-            O download não começou?
-            <a href="https://github.com/viniciuslidington/MacSnap/releases/latest">Abrir a release mais recente no GitHub</a>
-          </p>
 
           <details class="terminal-install" id="terminal-install">
             <summary>
@@ -722,7 +727,7 @@
             <svg class="icon-sm" aria-hidden="true" viewBox="0 0 256 256">
               <path d="M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z" fill="currentColor" stroke="none" />
             </svg>
-            <span>Baixar para macOS</span>
+            <span>Baixar e instalar</span>
           </a>
         </div>
       </section>
