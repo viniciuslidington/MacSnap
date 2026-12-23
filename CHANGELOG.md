@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.14] - 2026-12-22
+
+### Maintenance
+
+- Maintenance build for validating the Sparkle update path from 1.0.13 with the same permanent signing certificate and existing update verification key.
+
 ## [1.0.13] - 2026-12-22
 
 ### Added
