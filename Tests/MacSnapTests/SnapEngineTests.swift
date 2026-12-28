@@ -279,6 +279,36 @@ struct SnapEngineTests {
         #expect(f.discovery.snapshotCount >= 1)
     }
 
+    @Test func detachedTabDropLeavesCapturedSourceOnItsOriginalDisplay() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let sourceFrame = f.screen.visibleFrame.offsetBy(dx: -f.screen.frame.width - 20, dy: 0)
+        let source = f.window(sourceFrame)
+        source.1.cachedFrame = ScreenGeometry.cocoaToAX(cocoaRect: f.screen.visibleFrame, primaryScreenHeight: f.height)
+
+        f.engine.completeDrag(window: source.0, zone: .topLeftQuarter, screen: f.screen, forceExactSize: true)
+        f.clock.deliverAllIncludingCancelled()
+
+        #expect(source.1.writes == 0)
+        try expectFramesClose(source.0.freshCocoaFrame(primaryScreenHeight: f.height), sourceFrame)
+    }
+
+    @Test func deferredDropAcceptsWindowEnteringDestinationAfterRelease() throws {
+        let f = try Fixture()
+        defer { f.cleanup() }
+        let bounds = f.screen.frame
+        let moving = f.window(bounds.offsetBy(dx: -bounds.width - 20, dy: 0))
+        f.engine.completeDrag(window: moving.0, zone: .leftHalf, screen: f.screen, forceExactSize: true)
+
+        // The native drag reaches the destination before deferred placement runs.
+        let partial = bounds.offsetBy(dx: -bounds.width + 30, dy: 0)
+        moving.1.simulateNativeMove(to: ScreenGeometry.cocoaToAX(cocoaRect: partial, primaryScreenHeight: f.height))
+        f.clock.deliverAllIncludingCancelled()
+
+        #expect(moving.1.writes == 1)
+        try expectFramesClose(moving.0.cocoaFrame(primaryScreenHeight: f.height), SnapZone.leftHalf.targetRect(for: f.screen.visibleFrame))
+    }
+
     @Test func disconnectedDisplayCancelsDeferredPlacementAndDiscovery() throws {
         let f = try Fixture()
         defer { f.cleanup() }
@@ -441,13 +471,22 @@ private final class SnapFrames: WindowFrameAccess, @unchecked Sendable {
     private var count = 0
     private var readCount = 0
     init(_ frame: CGRect) { stored = frame }
-    var frame: CGRect? {
+    private var cached: CGRect?
+    var cachedFrame: CGRect? {
+        get { lock.withLock { cached } }
+        set { lock.withLock { cached = newValue } }
+    }
+    var frame: CGRect? { cachedFrame ?? freshFrame }
+    var freshFrame: CGRect? {
         lock.withLock {
             readCount += 1
             return stored
         }
     }
     var reads: Int { lock.withLock { readCount } }
+    func simulateNativeMove(to frame: CGRect) {
+        lock.withLock { stored = frame }
+    }
     var isResizable: Bool {
         get { lock.withLock { resizable } }
         set { lock.withLock { resizable = newValue } }

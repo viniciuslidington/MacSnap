@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.15] - 2026-12-27
+
+### Fixed
+
+- Detaching a Chrome tab and dragging it to another display could pull the original window into the same corner. MacSnap now checks which window reached the destination before snapping.
+- Ao destacar uma aba do Chrome e arrastá-la para outro monitor, a janela original podia ir para o mesmo canto. O MacSnap agora verifica qual janela chegou ao monitor de destino antes do encaixe.
+
+Tested with simulated window drags. Live Chrome and Intel/macOS 13 behavior remain unverified.
+
 ## [1.0.14] - 2026-12-22
 
 ### Maintenance

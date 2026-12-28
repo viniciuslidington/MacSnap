@@ -5,6 +5,7 @@ import Foundation
 /// The internal seam for window frame I/O. Coordinates use the Accessibility convention.
 protocol WindowFrameAccess: Sendable {
     var frame: CGRect? { get }
+    var freshFrame: CGRect? { get }
     var axSize: CGSize? { get }
     var isFullScreen: Bool { get }
     var isResizable: Bool { get }
@@ -14,6 +15,7 @@ protocol WindowFrameAccess: Sendable {
 }
 
 extension WindowFrameAccess {
+    var freshFrame: CGRect? { frame }
     var axSize: CGSize? { frame?.size }
     var sizeLimits: WindowSizeLimits { .init() }
 }
@@ -63,10 +65,13 @@ final class AXWindowFrameAccess: WindowFrameAccess, @unchecked Sendable {
         AXUIElementSetMessagingTimeout(element, Self.readTimeoutSeconds)
     }
 
-    var frame: CGRect? {
+    var frame: CGRect? { readFrame(allowCache: true) }
+    var freshFrame: CGRect? { readFrame(allowCache: false) }
+
+    private func readFrame(allowCache: Bool) -> CGRect? {
         let now = ProcessInfo.processInfo.systemUptime
         let startGen: UInt64 = lock.withLock {
-            if cache.hasFrame && now - cache.frameTimestamp < Self.shortCacheTTL {
+            if allowCache && cache.hasFrame && now - cache.frameTimestamp < Self.shortCacheTTL {
                 return UInt64.max
             }
             return cache.generation

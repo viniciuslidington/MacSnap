@@ -575,6 +575,32 @@ struct GlobalEventMonitorIntegrationTests {
         #expect(fixture.engine.cancellations > 0)
     }
 
+    @Test(arguments: [true, false], [true, false])
+    func detachedTabRequiresMatchingFocusAndHitAtRelease(sameApp: Bool, focused: Bool) throws {
+        let f = try MonitorFixture()
+        defer { f.cleanUp() }
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.start)
+        f.monitor.handleEvent(type: .leftMouseDragged, atCocoaPoint: f.edge)
+
+        // Model the original staying on a different display from the drop.
+        f.frames.frame = f.frames.frame?.offsetBy(dx: -f.screen.frame.width, dy: 0)
+        let frame = CGRect(x: f.edge.x - 100, y: f.edge.y - 380, width: 600, height: 400)
+        let tab = WindowElement(
+            element: AXUIElementCreateSystemWide(), pid: f.window.pid + (sameApp ? 0 : 1),
+            frameAccess: MonitorTestFrameAccess(frame: ScreenGeometry.cocoaToAX(
+                cocoaRect: frame, primaryScreenHeight: f.screen.frame.height
+            )), identity: UUID()
+        )
+        f.access.setFront(tab, focused: focused)
+        f.monitor.handleEvent(type: .leftMouseUp, atCocoaPoint: f.edge)
+        if sameApp && focused {
+            #expect(f.engine.drops.first?.window === tab)
+            #expect(f.engine.drops.first?.zone == f.edgeZone)
+        } else {
+            #expect(f.engine.drops.first?.window !== tab)
+        }
+    }
+
     @Test func rejectedGestureCannotSnapAndReleaseAdmitsTheNextGesture() throws {
         let fixture = try MonitorFixture()
         defer { fixture.cleanUp() }
@@ -829,10 +855,22 @@ private final class MonitorTestAccessibility: AccessibilityServiceProtocol, @unc
     init(window: WindowElement) { self.window = window }
     var hitTests: Int { lock.withLock { hitTestCount } }
     func isAccessibilityGranted(promptIfNeeded: Bool) -> Bool { true }
-    func getFocusedWindow() -> WindowElement? { window }
+    private var replacement: WindowElement?
+    private var replacementFocused = false
+    func setFront(_ front: WindowElement, focused: Bool) {
+        lock.withLock {
+            replacement = front
+            replacementFocused = focused
+        }
+    }
+    func getFocusedWindow() -> WindowElement? {
+        lock.withLock { replacementFocused ? replacement : window }
+    }
     func getWindowUnderPoint(_ point: CGPoint) -> WindowElement? {
-        lock.withLock { hitTestCount += 1 }
-        return window
+        lock.withLock {
+            hitTestCount += 1
+            return replacement ?? window
+        }
     }
 }
 

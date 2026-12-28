@@ -493,8 +493,31 @@ public final class GlobalEventMonitor: EventMonitoringProtocol, EventMonitoringS
         clearSnapSelection()
         snapLayoutBar.dismiss()
         if released.wasDragging {
-            snapEngine.completeDrag(window: released.window, zone: zone, screen: screen, forceExactSize: exact)
+            var target = released.window
+            if zone != nil, let captured = released.window, let screen {
+                target = dropTarget(captured: captured, at: point, on: screen)
+            }
+            snapEngine.completeDrag(window: target, zone: zone, screen: screen, forceExactSize: exact)
         }
+    }
+
+    private func dropTarget(captured: WindowElement, at point: CGPoint, on screen: NSScreen) -> WindowElement {
+        let height = screenService.primaryScreenHeight
+        // Only reconsider capture when the original stayed on another display.
+        guard let last = captured.cocoaFrame(primaryScreenHeight: height),
+              last.intersection(screen.frame).isEmpty,
+              let current = captured.freshCocoaFrame(primaryScreenHeight: height),
+              current.intersection(screen.frame).isEmpty else { return captured }
+
+        // A browser can detach a tab mid-gesture. Focus alone could select an unrelated window.
+        let axPoint = ScreenGeometry.cocoaPointToAX(cocoaPoint: point, primaryScreenHeight: height)
+        guard screen.frame.contains(point),
+              let hit = accessibilityService.getWindowUnderPoint(axPoint),
+              hit.pid == captured.pid, !hit.isSameWindow(as: captured),
+              let focused = accessibilityService.getFocusedWindow(), focused.isSameWindow(as: hit),
+              hit.isPointInHeaderRegion(point, primaryScreenHeight: height),
+              hit.isResizable, !hit.isDesktopWindow else { return captured }
+        return hit
     }
 
     private func clearSnapSelection() {

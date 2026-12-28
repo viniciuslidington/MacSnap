@@ -75,7 +75,11 @@ public final class SnapEngine: WindowSnappingProtocol {
         if let window, !window.isResizable { return }
         if let window, let zone {
             schedule(after: 0.03) { [weak self] in
-                guard let self, window.isResizable else { return }
+                // A detached tab can follow the pointer while its captured source stays behind.
+                // Check after the native drop settles, even if the last drag sample is cached.
+                guard let self, window.isResizable,
+                      let frame = window.freshCocoaFrame(primaryScreenHeight: self.screenService.primaryScreenHeight),
+                      !frame.intersection(screen.frame).isEmpty else { return }
                 self.cancelPendingOperations()
                 self.snapResizableWindow(window, to: zone, on: screen, forceExactSize: forceExactSize)
                 self.scheduleRefresh(on: screen)

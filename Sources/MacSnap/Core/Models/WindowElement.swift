@@ -115,6 +115,11 @@ public final class WindowElement: @unchecked Sendable, Identifiable {
         return ScreenGeometry.axToCocoa(axRect: axFrame, primaryScreenHeight: primaryScreenHeight)
     }
 
+    func freshCocoaFrame(primaryScreenHeight: CGFloat) -> CGRect? {
+        guard let frame = frameAccess.freshFrame, AXWindowFrameAccess.isUsable(frame) else { return nil }
+        return ScreenGeometry.axToCocoa(axRect: frame, primaryScreenHeight: primaryScreenHeight)
+    }
+
     /// Sets new position and size in Accessibility coordinates.
     /// - Parameters:
     ///   - newAXFrame: The target CGRect in AX coordinates.
